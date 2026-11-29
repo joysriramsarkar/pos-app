@@ -32,7 +32,7 @@ import { CartTotals } from './CartTotals';
 
 export type { CartPanelProps } from './types';
 
-export function CartPanel({ onCheckout, customers = [], onScan }: CartPanelProps) {
+export function CartPanel({ onCheckout, onVoice, customers = [], onScan }: CartPanelProps) {
   const t = useTranslations('Cart');
   const tc = useTranslations('Common');
   const locale = useLocale();
@@ -441,6 +441,7 @@ export function CartPanel({ onCheckout, customers = [], onScan }: CartPanelProps
         total={total}
         isCartEmpty={isCartEmpty}
         onCheckout={handleCheckout}
+        onVoice={onVoice}
         formatPrice={formatPrice}
         t={t}
       />

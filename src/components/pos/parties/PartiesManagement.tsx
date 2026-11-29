@@ -1,16 +1,7 @@
 'use client';
 
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Users,
   UserPlus,
@@ -35,6 +26,7 @@ import {
   SupplierDueEntryDialog,
 } from './SupplierDialogs';
 import { usePartiesManagement } from './usePartiesManagement';
+import { cn } from '@/lib/utils';
 
 interface PartiesManagementProps {
   refreshKey?: number;
@@ -162,60 +154,64 @@ export function PartiesManagement({ refreshKey }: PartiesManagementProps = {}) {
   return (
     <div className="flex flex-col h-full">
       {/* Header */}
-      <div className="shrink-0 border-b bg-background p-3 md:p-4">
-        <div className="flex items-center justify-between gap-2 mb-3 md:mb-4">
+      <div className="shrink-0 border-b bg-background px-2.5 py-2 md:p-3">
+        <div className="flex items-center justify-between gap-2 mb-2">
           <div className="min-w-0">
-            <h1 className="text-lg md:text-xl font-bold flex items-center gap-2">
-              <Users className="w-5 h-5 md:w-6 md:h-6 shrink-0" />
+            <h1 className="text-base md:text-lg font-bold flex items-center gap-1.5">
+              <Users className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
               <span className="truncate">{t('title')}</span>
             </h1>
-            <p className="text-xs md:text-sm text-muted-foreground hidden sm:block">
+            <p className="text-[10px] md:text-xs text-muted-foreground hidden sm:block">
               {t('subtitle')}
             </p>
           </div>
           <Button
             size="sm"
             onClick={() => { setNewParty(EMPTY_PARTY_FORM); setIsNameEnTouched(false); setShowAddDialog(true); }}
-            className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 shrink-0 h-10 px-3 touch-manipulation"
+            className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 shrink-0 h-8 w-8 px-0 sm:w-auto sm:px-2.5 touch-manipulation"
           >
-            <UserPlus className="w-4 h-4 sm:mr-2" />
-            <span className="hidden sm:inline">
+            <UserPlus className="w-4 h-4 sm:mr-1.5" />
+            <span className="hidden sm:inline text-xs">
               {activeTab === 'customer' ? t('add_customer_btn') : t('add_supplier_btn')}
             </span>
           </Button>
         </div>
 
-        {/* Summary Cards — horizontal scroll on very small screens */}
-        <div className="flex overflow-x-auto snap-x gap-2 mb-3 md:mb-4 scrollbar-none md:grid md:grid-cols-3 md:overflow-visible">
-          <Card className="bg-muted/50 min-w-[7.5rem] snap-start shrink-0 md:min-w-0 md:shrink">
-            <CardContent className="p-2.5 md:p-3">
-              <p className="text-[10px] md:text-xs text-muted-foreground line-clamp-2 leading-tight">{activeTab === 'customer' ? t('total_due') : t('total_due_supplier')}</p>
-              <p className="text-base md:text-lg font-bold text-red-600 tabular-nums">{formatPrice(activeTab === 'customer' ? totalDue : totalSupplierDue)}</p>
-            </CardContent>
-          </Card>
-          <Card className="bg-muted/50 min-w-[7.5rem] snap-start shrink-0 md:min-w-0 md:shrink">
-            <CardContent className="p-2.5 md:p-3">
-              <p className="text-[10px] md:text-xs text-muted-foreground line-clamp-2 leading-tight">{activeTab === 'customer' ? t('customers_with_due') : t('suppliers_with_due')}</p>
-              <p className="text-base md:text-lg font-bold tabular-nums">{formatNumber(activeTab === 'customer' ? customersWithDue : suppliersWithDue)}</p>
-            </CardContent>
-          </Card>
-          <Card className="bg-muted/50 min-w-[7.5rem] snap-start shrink-0 md:min-w-0 md:shrink">
-            <CardContent className="p-2.5 md:p-3">
-              <p className="text-[10px] md:text-xs text-muted-foreground line-clamp-2 leading-tight">{activeTab === 'customer' ? t('total_customers') : t('total_suppliers')}</p>
-              <p className="text-base md:text-lg font-bold tabular-nums">{formatNumber(activeTab === 'customer' ? customers.filter(c => c.isActive).length : suppliers.filter(s => s.isActive).length)}</p>
-            </CardContent>
-          </Card>
+        {/* Compact summary strip: 3 stats on one row */}
+        <div className="grid grid-cols-3 rounded-xl border bg-card overflow-hidden">
+          {[
+            {
+              label: activeTab === 'customer' ? t('total_due') : t('total_due_supplier'),
+              value: formatPrice(activeTab === 'customer' ? totalDue : totalSupplierDue),
+              danger: true,
+            },
+            {
+              label: activeTab === 'customer' ? t('customers_with_due') : t('suppliers_with_due'),
+              value: formatNumber(activeTab === 'customer' ? customersWithDue : suppliersWithDue),
+            },
+            {
+              label: activeTab === 'customer' ? t('total_customers') : t('total_suppliers'),
+              value: formatNumber(activeTab === 'customer' ? customers.filter(c => c.isActive).length : suppliers.filter(s => s.isActive).length),
+            },
+          ].map((item, index) => (
+            <div key={item.label} className={cn('min-w-0 px-2 py-1.5', index > 0 && 'border-l')}>
+              <p className="text-[8px] md:text-[10px] text-muted-foreground truncate leading-tight">{item.label}</p>
+              <p className={cn('text-[12px] md:text-sm font-bold tabular-nums truncate leading-tight mt-0.5', item.danger && 'text-red-600 dark:text-red-400')}>
+                {item.value}
+              </p>
+            </div>
+          ))}
         </div>
       </div>
 
       {/* Tabs */}
       <div className="shrink-0 border-b">
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as PartyType)}>
-          <TabsList className="w-full rounded-none bg-transparent h-12">
-            <TabsTrigger value="customer" className="flex-1 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none font-bold">
+          <TabsList className="w-full rounded-none bg-transparent h-9">
+            <TabsTrigger value="customer" className="flex-1 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary rounded-none text-xs font-semibold">
               {t('customers_tab')} ({formatNumber(filteredCustomers.length)})
             </TabsTrigger>
-            <TabsTrigger value="supplier" className="flex-1 data-[state=active]:border-b-2 data-[state=active]:border-primary rounded-none font-bold">
+            <TabsTrigger value="supplier" className="flex-1 data-[state=active]:bg-transparent data-[state=active]:shadow-none data-[state=active]:border-b-2 data-[state=active]:border-primary data-[state=active]:text-primary rounded-none text-xs font-semibold">
               {t('suppliers_tab')} ({formatNumber(filteredSuppliers.length)})
             </TabsTrigger>
           </TabsList>

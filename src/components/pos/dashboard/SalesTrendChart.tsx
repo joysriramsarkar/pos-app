@@ -49,21 +49,21 @@ export function SalesTrendChart({ chartData, todaySales }: SalesTrendChartProps)
   };
 
   return (
-    <Card className="shadow-md animate-stagger-in bg-gradient-to-b from-background to-muted/10 dark:from-background dark:to-muted/5 overflow-hidden" style={{ animationDelay: '0.25s' }}>
-      <CardHeader className="pb-2 px-3 sm:px-6">
+    <Card className="py-0 gap-0 shadow-md animate-stagger-in bg-gradient-to-b from-background to-muted/10 dark:from-background dark:to-muted/5 overflow-hidden" style={{ animationDelay: '0.25s' }}>
+      <CardHeader className="pt-2.5 pb-1 px-3 sm:px-6">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <CardTitle className="text-base sm:text-lg">{t('sales_trend')}</CardTitle>
-            <CardDescription className="text-xs sm:text-sm">{t('last_7_days')}</CardDescription>
+            <CardTitle className="text-[13px] sm:text-base">{t('sales_trend')}</CardTitle>
+            <CardDescription className="text-[10px] sm:text-xs">{t('last_7_days')}</CardDescription>
           </div>
-          <Badge variant="outline" className="text-xs shrink-0 hidden sm:inline-flex">
+          <Badge variant="outline" className="text-[9px] shrink-0 hidden sm:inline-flex">
             {t('last_7_days')}
           </Badge>
         </div>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pb-2 px-2 sm:px-4">
         {chartData.length > 0 && chartData.some(d => d.sales > 0 || d.expenses > 0) ? (
-          <ChartContainer config={translatedChartConfig} className="h-[220px] sm:h-[280px] w-full aspect-auto">
+          <ChartContainer config={translatedChartConfig} className="h-[150px] sm:h-[240px] w-full aspect-auto">
             <BarChart data={chartData} margin={{ top: 10, right: 4, left: -12, bottom: 0 }}>
               <defs>
                 <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
@@ -103,7 +103,7 @@ export function SalesTrendChart({ chartData, todaySales }: SalesTrendChartProps)
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                fontSize={12}
+                fontSize={10}
                 tick={{ fill: 'hsl(var(--muted-foreground))' }}
                 tickFormatter={formatStringNumbers}
               />
@@ -111,7 +111,7 @@ export function SalesTrendChart({ chartData, todaySales }: SalesTrendChartProps)
                 tickLine={false}
                 axisLine={false}
                 tickMargin={8}
-                fontSize={12}
+                fontSize={10}
                 tick={{ fill: 'hsl(var(--muted-foreground))' }}
                 tickFormatter={(value) => {
                   if (value >= 1000) return formatNumber(value / 1000) + 'k';

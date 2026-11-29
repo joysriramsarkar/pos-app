@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
-import { CreditCard, Check } from 'lucide-react';
+import { CreditCard, Check, Mic } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { paymentMethods } from './paymentMethods';
 
@@ -18,6 +18,7 @@ interface CartTotalsProps {
   total: number;
   isCartEmpty: boolean;
   onCheckout: () => void;
+  onVoice?: () => void;
   formatPrice: (n: number) => string;
   t: (key: string) => string;
 }
@@ -32,6 +33,7 @@ export function CartTotals({
   total,
   isCartEmpty,
   onCheckout,
+  onVoice,
   formatPrice,
   t,
 }: CartTotalsProps) {
@@ -100,20 +102,34 @@ export function CartTotals({
             <span className="text-[10px] md:text-xs font-bold text-muted-foreground uppercase tracking-wider">{t('total')}</span>
             <span className="text-lg md:text-2xl font-black text-emerald-600 dark:text-emerald-400 tracking-tight tabular-nums">{formatPrice(total)}</span>
           </div>
-          <Button
-            size="lg"
-            className={cn(
-              "w-full h-10 md:h-12 text-sm md:text-base font-bold rounded-lg md:rounded-xl shadow-md md:shadow-lg transition-all duration-300 touch-manipulation flex items-center justify-center gap-1.5 btn-shimmer-overlay active:scale-[0.99]",
-              isCartEmpty || total <= 0
-                ? "bg-muted text-muted-foreground shadow-none pointer-events-none"
-                : "bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 hover:shadow-emerald-600/25 hover:-translate-y-0.5 active:translate-y-0"
+          <div className="flex items-center gap-1.5">
+            {onVoice && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onVoice}
+                className="h-10 w-10 md:h-12 md:w-12 rounded-lg md:rounded-xl p-0 shrink-0 border-emerald-500/40 bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20 dark:text-emerald-400 touch-manipulation"
+                title="comam AI — ভয়েস বিলিং অ্যাসিস্ট্যান্ট (Alt+V)"
+                aria-label="comam AI ভয়েস বিলিং"
+              >
+                <Mic className="w-5 h-5 md:w-5 md:h-5" />
+              </Button>
             )}
-            disabled={isCartEmpty || total <= 0}
-            onClick={onCheckout}
-          >
-            <CreditCard className="w-4 h-4 md:w-5 md:h-5" />
-            {t('complete_checkout')}
-          </Button>
+            <Button
+              size="lg"
+              className={cn(
+                "flex-1 h-10 md:h-12 text-sm md:text-base font-bold rounded-lg md:rounded-xl shadow-md md:shadow-lg transition-all duration-300 touch-manipulation flex items-center justify-center gap-1.5 btn-shimmer-overlay active:scale-[0.99]",
+                isCartEmpty || total <= 0
+                  ? "bg-muted text-muted-foreground shadow-none pointer-events-none"
+                  : "bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 hover:shadow-emerald-600/25 hover:-translate-y-0.5 active:translate-y-0"
+              )}
+              disabled={isCartEmpty || total <= 0}
+              onClick={onCheckout}
+            >
+              <CreditCard className="w-4 h-4 md:w-5 md:h-5" />
+              {t('complete_checkout')}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

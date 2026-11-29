@@ -1597,13 +1597,13 @@ export function POSDashboard() {
                 )}
 
                 <div className="flex-1 min-h-0 overflow-hidden">
-                  <CartPanel onCheckout={handleOpenCheckout} customers={customers} onScan={handleOpenMobileScanner} />
+                  <CartPanel onCheckout={handleOpenCheckout} onVoice={() => setIsComamOpen(true)} customers={customers} onScan={handleOpenMobileScanner} />
                 </div>
               </div>
 
               {/* Desktop Cart Panel */}
               <aside className="hidden sm:block w-96 border-l bg-card shrink-0">
-                <CartPanel onCheckout={handleOpenCheckout} customers={customers} onScan={handleOpenMobileScanner} />
+                <CartPanel onCheckout={handleOpenCheckout} onVoice={() => setIsComamOpen(true)} customers={customers} onScan={handleOpenMobileScanner} />
               </aside>
             </div>
           </div>
@@ -1744,7 +1744,7 @@ export function POSDashboard() {
             <SheetTitle className="text-sm font-semibold">{t('cart_nav')}</SheetTitle>
           </SheetHeader>
           <div className="h-[calc(100%-2.5rem)] overflow-hidden">
-            <CartPanel onCheckout={() => { setMobileCartOpen(false); handleOpenCheckout(); }} customers={customers} onScan={handleOpenMobileScanner} />
+            <CartPanel onCheckout={() => { setMobileCartOpen(false); handleOpenCheckout(); }} onVoice={() => setIsComamOpen(true)} customers={customers} onScan={handleOpenMobileScanner} />
           </div>
         </SheetContent>
       </Sheet>
