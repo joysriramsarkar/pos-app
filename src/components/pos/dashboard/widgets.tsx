@@ -77,7 +77,7 @@ export function StatCard({
   const { formatNumber } = useNumberFormat();
   const t = useTranslations('Dashboard');
   return (
-    <Card className={`overflow-hidden shadow-sm sm:shadow-md bg-gradient-to-br ${cardGradient} animate-stagger-in transition-all duration-200 hover:scale-[1.02] hover:shadow-lg cursor-default`} style={{ animationDelay: `${(staggerDelay ?? 0) * 0.05}s` }}>
+    <Card className={`overflow-hidden py-0 gap-0 shadow-sm sm:shadow-md bg-gradient-to-br ${cardGradient} animate-stagger-in transition-all duration-200 hover:scale-[1.02] hover:shadow-lg cursor-default`} style={{ animationDelay: `${(staggerDelay ?? 0) * 0.05}s` }}>
       <CardContent className="p-2 sm:p-3 md:p-4">
         <div className="flex items-center gap-1.5 sm:gap-2.5 md:gap-3">
           <div className={`h-7 w-7 sm:h-8 sm:w-8 md:h-10 md:w-10 rounded-lg sm:rounded-xl ${iconBg} flex items-center justify-center shadow-md shrink-0 [&>svg]:h-3.5 [&>svg]:w-3.5 sm:[&>svg]:h-5 sm:[&>svg]:w-5`}>
