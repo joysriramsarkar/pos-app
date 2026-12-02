@@ -106,7 +106,7 @@ export const authOptions: NextAuthOptions = {
 
           if (!user || !user.isActive) {
             console.log("[NextAuth] Google user not found or inactive");
-            throw new Error("এই Google অ্যাকাউন্ট দিয়ে কোনো POS অ্যাকাউন্ট পাওয়া যায়নি। প্রথমে নিবন্ধন করুন। (No account found with this Google email)");
+            throw new Error("এই Google অ্যাকাউন্ট দিয়ে কোনো POS অ্যাকাউন্ট পাওয়া যায়নি। আগে পাসওয়ার্ড দিয়ে লগইন করে Settings → Change Password → Google অ্যাকাউন্ট যুক্ত করুন। (No account linked to this Google email)");
           }
 
           const primaryMembership = user.memberships[0];
@@ -359,6 +359,21 @@ export const authOptions: NextAuthOptions = {
         } catch (err) {
           console.error("[NextAuth] Business switch DB lookup failed:", err);
           // Keep existing token values; do not crash the session
+        }
+      }
+
+      // Email refresh after linking a Google account. Always read the value
+      // from the DB — never trust the client-supplied email.
+      if (trigger === "update" && typeof updateSession?.email === "string") {
+        try {
+          const userId = (token.id || token.sub) as string;
+          const dbUser = await db.user.findUnique({
+            where: { id: userId },
+            select: { email: true },
+          });
+          if (dbUser?.email) token.email = dbUser.email;
+        } catch (err) {
+          console.error("[NextAuth] Email refresh DB lookup failed:", err);
         }
       }
 

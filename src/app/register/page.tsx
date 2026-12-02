@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import {
   Store,
   User,
@@ -244,14 +245,13 @@ export default function RegisterPage() {
                 <Label htmlFor="phone" className="text-slate-200 flex items-center gap-2">
                   <Phone className="h-4 w-4 text-indigo-400" /> মোবাইল নাম্বার (Phone Number - Optional)
                 </Label>
-                <Input
+                <PhoneInput
                   id="phone"
-                  type="tel"
-                  placeholder="যেমন: 9876543210"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={setPhone}
+                  placeholder="98765 43210"
                   disabled={isLoading}
-                  className="bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 focus-visible:ring-indigo-500"
+                  className="h-9 bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 focus-visible:ring-indigo-500"
                 />
               </div>
 
@@ -348,14 +348,13 @@ export default function RegisterPage() {
                 <Label htmlFor="businessPhone" className="text-slate-200 flex items-center gap-2">
                   <Phone className="h-4 w-4 text-indigo-400" /> দোকানের ফোন (Store Contact - Optional)
                 </Label>
-                <Input
+                <PhoneInput
                   id="businessPhone"
-                  type="tel"
-                  placeholder="ইনভয়েসে প্রিন্ট করার জন্য"
                   value={businessPhone}
-                  onChange={(e) => setBusinessPhone(e.target.value)}
+                  onChange={setBusinessPhone}
+                  placeholder="ইনভয়েসে প্রিন্ট করার জন্য"
                   disabled={isLoading}
-                  className="bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 focus-visible:ring-indigo-500"
+                  className="h-9 bg-slate-800/80 border-slate-700 text-white placeholder:text-slate-500 focus-visible:ring-indigo-500"
                 />
               </div>
 

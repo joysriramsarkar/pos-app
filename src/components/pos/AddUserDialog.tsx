@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import {
   Select,
   SelectContent,
@@ -241,12 +242,10 @@ export function AddUserDialog({
           {/* Phone */}
           <div className="space-y-2">
             <Label htmlFor="phone">{t("phone_label")}</Label>
-            <Input
+            <PhoneInput
               id="phone"
               value={formData.phone || ""}
-              onChange={(e) =>
-                setFormData({ ...formData, phone: e.target.value || undefined })
-              }
+              onChange={(value) => setFormData({ ...formData, phone: value || undefined })}
               placeholder={t("enter_phone")}
               disabled={loading}
             />

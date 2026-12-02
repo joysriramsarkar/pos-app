@@ -179,6 +179,14 @@ export default function LoginForm() {
         // The Android SDK resolves the Google web client id automatically from
         // google-services.json (`default_web_client_id`), so no browser is
         // opened — the device's own Google account picker is shown.
+        // Clear any stale native Firebase session first: a leftover session
+        // makes the plugin attempt a reauth that fails with "[16] Account
+        // reauth failed" instead of showing the account picker.
+        try {
+          await FirebaseAuthentication.signOut();
+        } catch {
+          // No cached session — safe to continue.
+        }
         await FirebaseAuthentication.signInWithGoogle();
 
         const { token } = await FirebaseAuthentication.getIdToken();
@@ -246,6 +254,8 @@ export default function LoginForm() {
         // User closed popup — silent
       } else if (errorObj.code === "auth/unauthorized-domain") {
         setGoogleError("⚠️ এই ডোমেইন Firebase-এ অনুমোদিত নয়। Firebase Console > Authentication > Settings > Authorized domains-এ যোগ করুন।");
+      } else if (errorObj.code === "16" || /\[16\]|reauth/i.test(errorObj.message || "")) {
+        setGoogleError("Google সেশন পুরোনো হয়ে গেছে বা সাইন-ইন বাতিল হয়েছে। আবার চেষ্টা করুন। বারবার হলে পাসওয়ার্ড দিয়ে লগইন করে Settings → Change Password → Google অ্যাকাউন্ট যুক্ত করুন।");
       } else {
         setGoogleError(errorObj.message || "Google লগইনে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
       }

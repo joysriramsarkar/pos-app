@@ -65,6 +65,7 @@ export default function OnboardingPage() {
 
   // Product state
   const [productName, setProductName] = useState("");
+  const [productCost, setProductCost] = useState("");
   const [productPrice, setProductPrice] = useState("");
   const [productStock, setProductStock] = useState("");
   const [skipProduct, setSkipProduct] = useState(false);
@@ -142,7 +143,7 @@ export default function OnboardingPage() {
         body: JSON.stringify({
           name: productName.trim(),
           sellingPrice: parseFloat(productPrice) || 0,
-          buyingPrice: 0,
+          buyingPrice: parseFloat(productCost) || 0,
           currentStock: parseFloat(productStock) || 0,
           category: "General",
           unit: "piece",
@@ -314,6 +315,17 @@ export default function OnboardingPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
+                  <Label className="text-slate-200 text-sm">কেনা মূল্য (₹)</Label>
+                  <Input
+                    value={productCost}
+                    onChange={(e) => setProductCost(e.target.value)}
+                    placeholder="0.00"
+                    type="number"
+                    min="0"
+                    className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
+                  />
+                </div>
+                <div className="space-y-2">
                   <Label className="text-slate-200 text-sm">বিক্রয় মূল্য (₹)</Label>
                   <Input
                     value={productPrice}
@@ -324,7 +336,7 @@ export default function OnboardingPage() {
                     className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
                   />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-2 col-span-2">
                   <Label className="text-slate-200 text-sm">বর্তমান স্টক</Label>
                   <Input
                     value={productStock}
