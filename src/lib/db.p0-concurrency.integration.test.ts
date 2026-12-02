@@ -45,6 +45,19 @@ describe.skipIf(!safeUrl)("P0 concurrency guarantees (disposable DB)", () => {
   });
 
   afterAll(async () => {
+    // SaleItem.product / PurchaseItem.product are NO ACTION FKs, so deleting
+    // the business (which cascades products) fails while those rows exist.
+    // Remove this test business's line items first; everything else cascades.
+    if (businessId) {
+      await db.$executeRaw`
+        DELETE FROM sale_items
+        WHERE sale_id IN (SELECT id FROM sales WHERE business_id = ${businessId})
+      `;
+      await db.$executeRaw`
+        DELETE FROM purchase_items
+        WHERE purchase_id IN (SELECT id FROM purchases WHERE business_id = ${businessId})
+      `;
+    }
     await db.business.deleteMany({ where: { slug } });
     await db.$disconnect();
     await pool.end();
