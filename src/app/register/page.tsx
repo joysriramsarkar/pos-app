@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { STORE_TYPES as STORE_TYPE_PROFILES } from "@/lib/store-types";
 import {
   Store,
   User,
@@ -30,14 +31,12 @@ import {
   Loader2,
 } from "lucide-react";
 
-const STORE_TYPES = [
-  { id: "grocery", label: "মুদি ও খাদ্যদ্রব্য", icon: "🛒", desc: "চাল, ডাল, তেল, স্ন্যাক্স, পানীয়" },
-  { id: "pharmacy", label: "ফার্মেসি / ওষুধ", icon: "💊", desc: "ঔষধ, ফার্স্ট এইড, স্বাস্থ্যপণ্য" },
-  { id: "clothing", label: "পোশাক ও ফ্যাশন", icon: "👕", desc: "শার্ট, প্যান্ট, শাড়ি, বস্ত্রালয়" },
-  { id: "electronics", label: "ইলেকট্রনিক্স ও গ্যাজেট", icon: "📱", desc: "মোবাইল, চার্জার, এক্সেসরিজ" },
-  { id: "restaurant", label: "রেস্তোরাঁ ও মিষ্টির দোকান", icon: "🍽️", desc: "ফাস্টফুড, মিষ্টি, ক্যাফে, বেকারি" },
-  { id: "general", label: "জেনারেল স্টোর / অন্যান্য", icon: "🏪", desc: "স্টেশনারি, প্রসাধন, দৈনন্দিন পণ্য" },
-];
+const STORE_TYPES = STORE_TYPE_PROFILES.map((profile) => ({
+  id: profile.id,
+  label: profile.label,
+  icon: profile.icon,
+  desc: profile.description,
+}));
 
 export default function RegisterPage() {
   const router = useRouter();

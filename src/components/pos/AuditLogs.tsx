@@ -45,7 +45,7 @@ export function AuditLogs() {
 
   return (
     <div className="flex flex-col h-full overflow-y-auto">
-      <div className="p-4 md:p-6 space-y-4">
+      <div className="p-4 pb-24 md:p-6 lg:pb-6 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-3xl font-bold tracking-tight">{t('title')}</h2>
         </div>

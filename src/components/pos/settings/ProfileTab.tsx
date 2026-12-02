@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Loader2, Save, Upload, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -93,7 +94,10 @@ export default function ProfileTab({ localSettings, handleChange, handleSave, is
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
             <Label>{t("phone")}</Label>
-            <Input value={localSettings.store_phone} onChange={(e) => handleChange("store_phone", e.target.value)} />
+            <PhoneInput
+              value={localSettings.store_phone}
+              onChange={(value) => handleChange("store_phone", value)}
+            />
           </div>
           <div className="space-y-2">
             <Label>{t("gst")}</Label>

@@ -34,12 +34,23 @@ import { useCameraBarcodeScanner } from '@/hooks/use-camera-barcode-scanner';
 import { Capacitor } from '@capacitor/core';
 import { bumpSubcategoryUsage, getSortedSubcategories } from '@/lib/subcategory-usage';
 import {
+  getStoreTypeProfile,
+  normalizeAttributeDefinitions,
+  type AttributeDefinition,
+} from '@/lib/store-types';
+import {
   DEFAULT_CATEGORIES,
   generateBarcode,
   UNITS,
   type ProductDialogProps,
   type ProductFormData,
 } from './types';
+
+interface StoreCategory {
+  name: string;
+  nameBn: string | null;
+  attributes: AttributeDefinition[];
+}
 
 export type { ProductDialogProps, ProductFormData } from './types';
 
@@ -64,6 +75,9 @@ export function ProductDialog({
   const [attributes, setAttributes] = useState<Array<{ key: string; value: string }>>(() =>
     Object.entries(product?.attributes || {}).map(([key, value]) => ({ key, value: String(value) })),
   );
+  const [categoryCatalog, setCategoryCatalog] = useState<StoreCategory[]>([]);
+  const [storeUnits, setStoreUnits] = useState<string[] | null>(null);
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
   const [isActive, setIsActive] = useState(product ? product.isActive : true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -105,11 +119,135 @@ export function ProductDialog({
   const { toast } = useToast();
   const categories = useProductsStore((state) => state.categories);
   const products = useProductsStore((state) => state.products);
-  const allCategories = useMemo(() => [...new Set([...DEFAULT_CATEGORIES, ...categories])].sort(), [categories]);
+
+  // Load the tenant category catalog (seeded per store type) so the form asks
+  // for the right details: size/colour for clothing, expiry/brand for grocery.
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    setCatalogLoaded(false);
+
+    fetch('/api/categories')
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error('categories'))))
+      .then((json: { data?: StoreCategory[]; storeType?: string }) => {
+        if (cancelled) return;
+        const data = Array.isArray(json.data) ? json.data : [];
+        setCategoryCatalog(
+          data.map((item) => ({
+            name: item.name,
+            nameBn: item.nameBn ?? null,
+            attributes: normalizeAttributeDefinitions(item.attributes),
+          })),
+        );
+        setStoreUnits(getStoreTypeProfile(json.storeType).units);
+      })
+      .catch(() => {
+        // Offline / older server: fall back to the built-in category list.
+        if (!cancelled) setStoreUnits(null);
+      })
+      .finally(() => {
+        if (!cancelled) setCatalogLoaded(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const allCategories = useMemo(() => {
+    const list: StoreCategory[] =
+      catalogLoaded && categoryCatalog.length > 0
+        ? [...categoryCatalog]
+        : DEFAULT_CATEGORIES.map((name) => ({ name, nameBn: null, attributes: [] }));
+
+    const known = new Set(list.map((item) => item.name));
+    for (const name of categories) {
+      if (!name || known.has(name)) continue;
+      known.add(name);
+      list.push({ name, nameBn: null, attributes: [] });
+    }
+
+    return list;
+  }, [categoryCatalog, catalogLoaded, categories]);
+
+  const selectedSchema = useMemo(
+    () => categoryCatalog.find((item) => item.name === category)?.attributes ?? [],
+    [categoryCatalog, category],
+  );
+
+  // Keys owned by any category schema are rendered as dedicated controls and
+  // must not show up again in the free-form "extra details" editor.
+  const allSchemaKeys = useMemo(() => {
+    const keys = new Set<string>();
+    for (const item of categoryCatalog) {
+      for (const attribute of item.attributes) keys.add(attribute.key);
+    }
+    return keys;
+  }, [categoryCatalog]);
+
+  const unitOptions = useMemo(() => {
+    if (!storeUnits || storeUnits.length === 0) return UNITS;
+    const allowed = new Set(storeUnits);
+    const list = UNITS.filter((item) => allowed.has(item.value));
+    if (unit && !list.some((item) => item.value === unit)) {
+      list.push({ value: unit, label: unit });
+    }
+    return list;
+  }, [storeUnits, unit]);
+
+  const getAttributeValue = useCallback(
+    (key: string) => attributes.find((item) => item.key === key)?.value ?? '',
+    [attributes],
+  );
+
+  const setAttributeValue = useCallback((key: string, value: string) => {
+    setAttributes((current) => {
+      const index = current.findIndex((item) => item.key === key);
+      if (index === -1) return [...current, { key, value }];
+      const next = [...current];
+      next[index] = { key, value };
+      return next;
+    });
+  }, []);
+
+  const applyCategorySchema = useCallback(
+    (nextCategory: string) => {
+      if (nextCategory === 'new_category_custom_value') return;
+      const schema = categoryCatalog.find((item) => item.name === nextCategory)?.attributes;
+      if (!schema) return;
+
+      setAttributes((current) => {
+        const values = new Map(current.map((item) => [item.key, item.value] as const));
+        const schemaKeys = new Set(schema.map((item) => item.key));
+        const seeded = schema.map((definition) => ({
+          key: definition.key,
+          value: values.get(definition.key) ?? '',
+        }));
+        // Keep hand-added, non-schema details (brand, notes, …).
+        const freeform = current.filter(
+          (item) =>
+            item.key.trim().length > 0 &&
+            !allSchemaKeys.has(item.key) &&
+            !schemaKeys.has(item.key),
+        );
+        return [...seeded, ...freeform];
+      });
+    },
+    [categoryCatalog, allSchemaKeys],
+  );
+
   const allSubCategories = useMemo(() => {
     const subSet = [...new Set(products.map((p) => p.subCategory).filter(Boolean) as string[])];
     return getSortedSubcategories(category, subSet);
   }, [products, category]);
+
+  const extraAttributes = useMemo(
+    () =>
+      attributes
+        .map((attribute, index) => ({ ...attribute, index }))
+        .filter((attribute) => !allSchemaKeys.has(attribute.key)),
+    [attributes, allSchemaKeys],
+  );
 
   const isEditing = !!product;
 
@@ -474,6 +612,7 @@ export function ProductDialog({
                   setCategory(val);
                   if (val !== 'new_category_custom_value') {
                     setNewCategory('');
+                    applyCategorySchema(val);
                   }
                 }}
                 onOpenChange={setIsCategoryOpen}
@@ -483,7 +622,9 @@ export function ProductDialog({
                 </SelectTrigger>
                 <SelectContent>
                   {allCategories.map((cat) => (
-                    <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                    <SelectItem key={cat.name} value={cat.name}>
+                      {cat.nameBn ? `${cat.nameBn} — ${cat.name}` : cat.name}
+                    </SelectItem>
                   ))}
                   <SelectItem value="new_category_custom_value" className="text-primary font-medium">
                     {t('add_new_category')}
@@ -547,11 +688,59 @@ export function ProductDialog({
               )}
             </div>
 
-            {/* Unit */}
-            {/* Flexible tenant-specific attributes (color, size, brand, etc.) */}
+            {/* Category-specific details declared by the shop type */}
+            {selectedSchema.length > 0 && (
+              <div className="space-y-2">
+                <Label>পণ্যের তথ্য</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {selectedSchema.map((definition) => (
+                    <div key={definition.key} className="space-y-1">
+                      <Label className="text-[11px] text-muted-foreground">
+                        {definition.labelBn}{' '}
+                        <span className="opacity-60">({definition.label})</span>
+                        {definition.required && <span className="text-destructive"> *</span>}
+                      </Label>
+                      {definition.type === 'select' ? (
+                        <Select
+                          value={getAttributeValue(definition.key)}
+                          onValueChange={(value) => setAttributeValue(definition.key, value)}
+                        >
+                          <SelectTrigger className="h-9 text-sm">
+                            <SelectValue placeholder="নির্বাচন করুন" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {(definition.options ?? []).map((option) => (
+                              <SelectItem key={option} value={option}>
+                                {option}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : (
+                        <Input
+                          type={
+                            definition.type === 'number'
+                              ? 'number'
+                              : definition.type === 'date'
+                                ? 'date'
+                                : 'text'
+                          }
+                          value={getAttributeValue(definition.key)}
+                          onChange={(event) => setAttributeValue(definition.key, event.target.value)}
+                          placeholder={definition.placeholder ?? ''}
+                          className="h-9 text-sm"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Extra free-form details (also used when a category has no schema) */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <Label>Product details</Label>
+                <Label>অতিরিক্ত তথ্য (ঐচ্ছিক)</Label>
                 <Button
                   type="button"
                   variant="ghost"
@@ -559,39 +748,45 @@ export function ProductDialog({
                   className="h-7 text-xs"
                   onClick={() => setAttributes((current) => [...current, { key: '', value: '' }])}
                 >
-                  Add detail
+                  যোগ করুন
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Add category-specific details such as color, size, brand, model, material, or expiry date.
+                {selectedSchema.length > 0
+                  ? 'উপরের তথ্যগুলো ছাড়া অন্য কিছু লিখতে চাইলে এখানে যোগ করুন।'
+                  : 'এই ক্যাটাগরির জন্য নির্দিষ্ট তথ্য নেই — চাইলে নিজে যোগ করুন (যেমন ব্র্যান্ড, মডেল)।'}
               </p>
-              {attributes.length === 0 && (
+              {extraAttributes.length === 0 && (
                 <div className="rounded-md border border-dashed p-2 text-xs text-muted-foreground">
-                  No extra details added.
+                  কোনো অতিরিক্ত তথ্য নেই।
                 </div>
               )}
-              {attributes.map((attribute, index) => (
-                <div key={`${index}-${attribute.key}`} className="flex gap-2">
+              {extraAttributes.map((attribute) => (
+                <div key={`${attribute.index}-${attribute.key}`} className="flex gap-2">
                   <Input
-                    aria-label={`Detail name ${index + 1}`}
+                    aria-label={`Detail name ${attribute.index + 1}`}
                     placeholder="Color / Size / Brand"
                     value={attribute.key}
                     onChange={(event) =>
                       setAttributes((current) =>
                         current.map((item, itemIndex) =>
-                          itemIndex === index ? { ...item, key: event.target.value } : item,
+                          itemIndex === attribute.index
+                            ? { ...item, key: event.target.value }
+                            : item,
                         ),
                       )
                     }
                   />
                   <Input
-                    aria-label={`Detail value ${index + 1}`}
+                    aria-label={`Detail value ${attribute.index + 1}`}
                     placeholder="e.g. Blue / XL"
                     value={attribute.value}
                     onChange={(event) =>
                       setAttributes((current) =>
                         current.map((item, itemIndex) =>
-                          itemIndex === index ? { ...item, value: event.target.value } : item,
+                          itemIndex === attribute.index
+                            ? { ...item, value: event.target.value }
+                            : item,
                         ),
                       )
                     }
@@ -600,8 +795,12 @@ export function ProductDialog({
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label={`Remove detail ${index + 1}`}
-                    onClick={() => setAttributes((current) => current.filter((_, itemIndex) => itemIndex !== index))}
+                    aria-label={`Remove detail ${attribute.index + 1}`}
+                    onClick={() =>
+                      setAttributes((current) =>
+                        current.filter((_, itemIndex) => itemIndex !== attribute.index),
+                      )
+                    }
                   >
                     <X className="h-4 w-4" />
                   </Button>
@@ -617,7 +816,7 @@ export function ProductDialog({
                   <SelectValue placeholder={t('unit_placeholder')} />
                 </SelectTrigger>
                 <SelectContent>
-                  {UNITS.map((u) => (
+                  {unitOptions.map((u) => (
                     <SelectItem key={u.value} value={u.value}>{t(`units.${u.value}`)}</SelectItem>
                   ))}
                 </SelectContent>

@@ -30,6 +30,7 @@ export const UNITS = [
   { value: 'liter', label: 'Liter (লিটার)' },
   { value: 'ml', label: 'Milliliter (মিলি)' },
   { value: 'packet', label: 'Packet (প্যাকেট)' },
+  { value: 'pack', label: 'Pack (প্যাক)' },
   { value: 'bottle', label: 'Bottle (বোতল)' },
   { value: 'dozen', label: 'Dozen (ডজন)' },
   { value: 'box', label: 'Box (বাক্স)' },

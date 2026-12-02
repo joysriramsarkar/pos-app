@@ -172,7 +172,7 @@ export function Dashboard({ onNavigate, refreshKey }: DashboardProps) {
   void sales;
 
   return (
-    <div className="space-y-2 sm:space-y-3 p-2 sm:p-3 md:p-4 animate-page-enter overflow-y-auto h-full">
+    <div className="space-y-2 sm:space-y-3 p-2 sm:p-3 md:p-4 pb-24 lg:pb-4 animate-page-enter overflow-y-auto h-full">
       {/* Mobile Quick Search - only visible on mobile */}
       <div className="md:hidden">
         <button

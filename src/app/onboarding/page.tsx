@@ -17,6 +17,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PhoneInput } from "@/components/ui/phone-input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
@@ -69,6 +77,8 @@ export default function OnboardingPage() {
   const [productPrice, setProductPrice] = useState("");
   const [productStock, setProductStock] = useState("");
   const [skipProduct, setSkipProduct] = useState(false);
+  const [categories, setCategories] = useState<Array<{ name: string; nameBn: string | null }>>([]);
+  const [category, setCategory] = useState("");
 
   // Payment methods
   const [paymentMethods, setPaymentMethods] = useState({
@@ -84,6 +94,28 @@ export default function OnboardingPage() {
       setStoreName(session.user.businessName);
     }
   }, [session]);
+
+  // Load the store-type category catalog for the first-product step.
+  useEffect(() => {
+    if (status !== "authenticated") return;
+    let cancelled = false;
+
+    fetch("/api/categories", { cache: "no-store" })
+      .then((response) => (response.ok ? response.json() : Promise.reject(new Error("categories"))))
+      .then((json: { data?: Array<{ name: string; nameBn: string | null }> }) => {
+        if (cancelled) return;
+        const list = Array.isArray(json.data) ? json.data : [];
+        setCategories(list);
+        setCategory((current) => current || list[0]?.name || "");
+      })
+      .catch(() => {
+        // Non-fatal: the product can still be saved with the General category.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [status]);
 
   // Redirect if not logged in
   useEffect(() => {
@@ -145,7 +177,7 @@ export default function OnboardingPage() {
           sellingPrice: parseFloat(productPrice) || 0,
           buyingPrice: parseFloat(productCost) || 0,
           currentStock: parseFloat(productStock) || 0,
-          category: "General",
+          category: category || "General",
           unit: "piece",
           isActive: true,
         }),
@@ -271,12 +303,11 @@ export default function OnboardingPage() {
               </div>
               <div className="space-y-2">
                 <Label className="text-slate-200 text-sm">দোকানের ফোন (Optional)</Label>
-                <Input
+                <PhoneInput
                   value={storePhone}
-                  onChange={(e) => setStorePhone(e.target.value)}
-                  placeholder="ইনভয়েসে দেখাবে"
-                  type="tel"
-                  className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
+                  onChange={setStorePhone}
+                  placeholder="98765 43210"
+                  className="h-9 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
                 />
               </div>
               <div className="space-y-2">
@@ -303,6 +334,30 @@ export default function OnboardingPage() {
           {/* Step 1: First Product */}
           {currentStep === 1 && (
             <div className="space-y-4">
+              <div className="space-y-2">
+                <Label className="text-slate-200 text-sm">ক্যাটাগরি</Label>
+                {categories.length > 0 ? (
+                  <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger className="bg-slate-800 border-slate-700 text-white">
+                      <SelectValue placeholder="ক্যাটাগরি বেছে নিন" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      {categories.map((item) => (
+                        <SelectItem key={item.name} value={item.name}>
+                          {item.nameBn ? `${item.nameBn} — ${item.name}` : item.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    placeholder="General"
+                    className="bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
+                  />
+                )}
+              </div>
               <div className="space-y-2">
                 <Label className="text-slate-200 text-sm">পণ্যের নাম</Label>
                 <Input

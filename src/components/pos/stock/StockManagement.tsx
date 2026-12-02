@@ -401,7 +401,7 @@ export function StockManagement({
 
   return (
     <>
-      <div className="flex flex-col h-full md:h-screen w-full gap-2 md:gap-4 px-2 pt-2 pb-0 md:p-4 animate-page-enter">
+      <div className="flex flex-col h-full md:h-screen w-full gap-2 md:gap-4 px-2 pt-2 pb-20 md:p-4 md:pb-20 lg:pb-4 animate-page-enter">
         <StockToolbar
           itemCount={filteredProducts.length}
           searchQuery={searchQuery}

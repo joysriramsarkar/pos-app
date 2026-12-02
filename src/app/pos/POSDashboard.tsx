@@ -1529,7 +1529,7 @@ export function POSDashboard() {
                         autoComplete="off"
                         autoCorrect="off"
                         spellCheck={false}
-                        placeholder="Search name or barcode..."
+                        placeholder={tc('search_products')}
                         value={mobileSearchQuery}
                         onChange={(e) => handleMobileSearchChange(e.target.value)}
                         className="pl-8 pr-8 h-9 text-sm rounded-lg touch-manipulation"
@@ -1557,10 +1557,10 @@ export function POSDashboard() {
                   <div className="border-b bg-background max-h-[38dvh] overflow-y-auto overscroll-contain shrink-0 shadow-sm z-10">
                     <div className="p-1.5">
                       <h3 className="text-[10px] font-medium mb-1 px-1 text-muted-foreground uppercase tracking-wide">
-                        Results ({mobileSearchResults.length})
+                        {tc('results')} ({mobileSearchResults.length})
                       </h3>
                       {mobileSearchResults.length === 0 ? (
-                        <p className="text-xs text-muted-foreground p-1.5">No products found</p>
+                        <p className="text-xs text-muted-foreground p-1.5">{tc('no_products_found')}</p>
                       ) : (
                         <div className="space-y-0.5">
                           {mobileSearchResults.slice(0, 15).map((product) => (
@@ -1579,9 +1579,9 @@ export function POSDashboard() {
                                 <p className="text-[10px] text-muted-foreground truncate leading-tight">
                                   {product.barcode ? `${product.barcode} · ` : ''}
                                   {product.currentStock <= 0 ? (
-                                    <span className="text-destructive">Out of stock</span>
+                                    <span className="text-destructive">{tc('out_of_stock')}</span>
                                   ) : (
-                                    <span>Stock: {product.currentStock}</span>
+                                    <span>{tc('stock')}: {product.currentStock}</span>
                                   )}
                                 </p>
                               </div>

@@ -121,6 +121,10 @@ model Business {
   currency  String  @default("INR")
   timezone  String  @default("Asia/Kolkata")
 
+  // Store-type profile id (grocery, clothing, pharmacy, …). Nullable for
+  // legacy tenants; resolved from business_settings / category names.
+  businessType String? @map("business_type")
+
   isActive  Boolean @default(true) @map("is_active")
 
   createdAt DateTime @default(now()) @map("created_at")
@@ -244,6 +248,10 @@ model Category {
   name        String
   nameBn      String?  @map("name_bn")
   description String?
+  // Per-category product form fields (size, colour, brand, expiry, …).
+  // Array of AttributeDefinition from src/lib/store-types.ts.
+  attributes  Json?
+  sortOrder   Int      @default(0) @map("sort_order")
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
@@ -251,6 +259,7 @@ model Category {
 
   @@unique([businessId, name]) // tenant-scoped category name
   @@index([businessId])
+  @@index([businessId, sortOrder])
   @@map("categories")
 }
 
