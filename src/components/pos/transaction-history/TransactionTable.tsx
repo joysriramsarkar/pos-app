@@ -98,15 +98,15 @@ export function TransactionTable({
         {transactions.map((transaction: Transaction) => (
           <div 
             key={transaction.id} 
-            className="flex flex-col p-3.5 hover:bg-muted/50 active:bg-muted/60 cursor-pointer transition-colors touch-manipulation min-h-16"
+            className="flex flex-col p-2.5 hover:bg-muted/50 active:bg-muted/60 cursor-pointer transition-colors touch-manipulation"
             onClick={() => onViewDetails(transaction)}
           >
-            <div className="flex justify-between items-start mb-2">
+            <div className="flex justify-between items-start mb-1">
               <div className="flex flex-col min-w-0 pr-2">
-                <span className="font-mono text-xs font-semibold text-primary truncate">
+                <span className="font-mono text-[11px] font-semibold text-primary truncate">
                   {transaction.invoiceNumber}
                 </span>
-                <span className="text-sm font-medium truncate mt-0.5">
+                <span className="text-xs font-medium truncate">
                   {getCustomerName(transaction.customer) || t('walk_in_customer')}
                 </span>
               </div>
@@ -114,22 +114,22 @@ export function TransactionTable({
                 <span className="font-bold text-sm">
                   {displayPrice(transaction.totalAmount)}
                 </span>
-                <span className="text-[10px] text-muted-foreground flex items-center gap-1 mt-0.5">
-                  <Clock className="w-3 h-3" />
+                <span className="text-[9px] text-muted-foreground flex items-center gap-0.5">
+                  <Clock className="w-2.5 h-2.5" />
                   {format(transaction.createdAt, 'dd MMM, HH:mm')}
                 </span>
               </div>
             </div>
             
-            <div className="flex justify-between items-center mt-1">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <Badge variant="outline" className="text-[10px] h-5 px-1.5 font-medium">
+            <div className="flex justify-between items-center mt-0.5">
+              <div className="flex items-center gap-1 flex-wrap">
+                <Badge variant="outline" className="text-[9px] h-4 px-1 font-medium">
                   {getPaymentMethodText(transaction.paymentMethod)}
                 </Badge>
-                <Badge className={`text-[10px] h-5 px-1.5 ${getPaymentStatusColor(transaction.paymentStatus)}`}>
+                <Badge className={`text-[9px] h-4 px-1 ${getPaymentStatusColor(transaction.paymentStatus)}`}>
                   {getPaymentStatusText(transaction.paymentStatus)}
                 </Badge>
-                <Badge className={`text-[10px] h-5 px-1.5 ${getStatusColor(transaction.status)}`}>
+                <Badge className={`text-[9px] h-4 px-1 ${getStatusColor(transaction.status)}`}>
                   {getStatusText(transaction.status)}
                 </Badge>
               </div>
@@ -137,10 +137,10 @@ export function TransactionTable({
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-muted-foreground hover:text-foreground shrink-0"
+                className="h-6 w-6 text-muted-foreground hover:text-foreground shrink-0"
                 onClick={(e) => { e.stopPropagation(); onExport(transaction); }}
               >
-                <Download className="w-3.5 h-3.5" />
+                <Download className="w-3 h-3" />
               </Button>
             </div>
           </div>
@@ -152,82 +152,82 @@ export function TransactionTable({
       <div className="hidden md:block min-w-max">
         <Table>
           <TableHeader className="sticky top-0 bg-background z-10">
-            <TableRow className="hover:bg-transparent border-b min-h-12">
-              <TableHead className="w-32 py-2">{t('invoice')}</TableHead>
-              <TableHead className="w-36 py-2">{t('date_time')}</TableHead>
-              <TableHead className="w-48 py-2">{t('customer')}</TableHead>
-              <TableHead className="w-36 py-2">{t('user')}</TableHead>
-              <TableHead className="w-28 text-right py-2">{t('amount')}</TableHead>
-              <TableHead className="w-28 text-right py-2">{t('paid')}</TableHead>
-              <TableHead className="w-24 py-2">{tc('payment')}</TableHead>
-              <TableHead className="w-28 py-2">{t('status')}</TableHead>
-              <TableHead className="w-16 text-center py-2">{t('export')}</TableHead>
+            <TableRow className="hover:bg-transparent border-b">
+              <TableHead className="w-32 h-8 py-1 text-[11px]">{t('invoice')}</TableHead>
+              <TableHead className="w-36 h-8 py-1 text-[11px]">{t('date_time')}</TableHead>
+              <TableHead className="w-48 h-8 py-1 text-[11px]">{t('customer')}</TableHead>
+              <TableHead className="w-36 h-8 py-1 text-[11px]">{t('user')}</TableHead>
+              <TableHead className="w-28 h-8 py-1 text-right text-[11px]">{t('amount')}</TableHead>
+              <TableHead className="w-28 h-8 py-1 text-right text-[11px]">{t('paid')}</TableHead>
+              <TableHead className="w-24 h-8 py-1 text-[11px]">{tc('payment')}</TableHead>
+              <TableHead className="w-28 h-8 py-1 text-[11px]">{t('status')}</TableHead>
+              <TableHead className="w-16 h-8 py-1 text-center text-[11px]">{t('export')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {transactions.map((transaction: Transaction) => (
               <TableRow key={transaction.id} className="hover:bg-muted/50 cursor-pointer" onClick={() => onViewDetails(transaction)}>
-                <TableCell className="font-mono font-medium text-sm py-2">
+                <TableCell className="font-mono font-medium text-xs py-1.5">
                   {transaction.invoiceNumber}
                 </TableCell>
-                <TableCell className="text-sm py-2">
-                  <div className="flex items-center gap-1.5 text-muted-foreground">
-                    <Clock className="w-3.5 h-3.5" />
+                <TableCell className="text-[11px] py-1.5">
+                  <div className="flex items-center gap-1 text-muted-foreground">
+                    <Clock className="w-3 h-3" />
                     <span>{format(transaction.createdAt, 'dd MMM yyyy, HH:mm')}</span>
                   </div>
                 </TableCell>
-                <TableCell className="py-2 min-w-0">
+                <TableCell className="py-1.5 min-w-0">
                   {transaction.customer ? (
                     <div className="flex flex-col">
-                      <span className="font-medium text-sm truncate">{getCustomerName(transaction.customer)}</span>
+                      <span className="font-medium text-xs truncate">{getCustomerName(transaction.customer)}</span>
                       {transaction.customer.phone && (
-                        <span className="text-xs text-muted-foreground truncate">{transaction.customer.phone}</span>
+                        <span className="text-[10px] text-muted-foreground truncate">{transaction.customer.phone}</span>
                       )}
                     </div>
                   ) : (
-                    <span className="text-sm text-muted-foreground italic">{t('walk_in_customer')}</span>
+                    <span className="text-xs text-muted-foreground italic">{t('walk_in_customer')}</span>
                   )}
                 </TableCell>
-                <TableCell className="py-2">
+                <TableCell className="py-1.5">
                   {transaction.user ? (
-                    <div className="flex items-center gap-1.5 text-muted-foreground">
-                      <User className="w-3.5 h-3.5" />
-                      <span className="text-sm truncate">{transaction.user.name}</span>
+                    <div className="flex items-center gap-1 text-muted-foreground">
+                      <User className="w-3 h-3" />
+                      <span className="text-[11px] truncate">{transaction.user.name}</span>
                     </div>
                   ) : (
                     <span className="text-muted-foreground">-</span>
                   )}
                 </TableCell>
-                <TableCell className="text-right font-semibold text-sm py-2">
+                <TableCell className="text-right font-semibold text-xs py-1.5">
                   {displayPrice(transaction.totalAmount)}
                 </TableCell>
-                <TableCell className="text-right text-sm py-2">
+                <TableCell className="text-right text-xs py-1.5">
                   {displayPrice(transaction.amountPaid)}
                 </TableCell>
-                <TableCell className="py-2">
-                  <Badge variant="outline" className="text-xs font-medium bg-background">
+                <TableCell className="py-1.5">
+                  <Badge variant="outline" className="text-[10px] h-4 px-1 font-medium bg-background">
                     {getPaymentMethodText(transaction.paymentMethod)}
                   </Badge>
                 </TableCell>
-                <TableCell className="py-2">
-                  <div className="flex flex-col gap-1 items-start">
-                    <Badge className={`text-[10px] px-1.5 py-0 h-4 ${getPaymentStatusColor(transaction.paymentStatus)}`}>
+                <TableCell className="py-1.5">
+                  <div className="flex flex-row items-center gap-1">
+                    <Badge className={`text-[9px] px-1 py-0 h-3.5 ${getPaymentStatusColor(transaction.paymentStatus)}`}>
                       {getPaymentStatusText(transaction.paymentStatus)}
                     </Badge>
-                    <Badge className={`text-[10px] px-1.5 py-0 h-4 ${getStatusColor(transaction.status)}`}>
+                    <Badge className={`text-[9px] px-1 py-0 h-3.5 ${getStatusColor(transaction.status)}`}>
                       {getStatusText(transaction.status)}
                     </Badge>
                   </div>
                 </TableCell>
-                <TableCell className="text-center py-2">
+                <TableCell className="text-center py-1.5">
                   <Button
                     variant="ghost"
                     size="icon"
                     onClick={(e) => { e.stopPropagation(); onExport(transaction); }}
-                    className="h-7 w-7 text-muted-foreground hover:text-foreground"
+                    className="h-6 w-6 text-muted-foreground hover:text-foreground"
                     title={t('export')}
                   >
-                    <Download className="w-3.5 h-3.5" />
+                    <Download className="w-3 h-3" />
                   </Button>
                 </TableCell>
               </TableRow>

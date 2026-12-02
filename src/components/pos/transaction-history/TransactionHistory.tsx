@@ -237,10 +237,10 @@ export function TransactionHistory() {
   };
 
   return (
-    <div className="flex flex-col h-full gap-2 md:gap-4 p-2 md:p-4 overflow-hidden min-h-0 min-w-0 w-full max-w-full">
-      <div className="space-y-1 md:space-y-2 shrink-0">
-        <h1 className="text-lg md:text-2xl font-bold">{t('title')}</h1>
-        <p className="hidden md:block text-muted-foreground">{t('subtitle')}</p>
+    <div className="flex flex-col h-full gap-2 md:gap-3 px-2 md:px-3 pt-2 md:pt-3 pb-20 lg:pb-3 overflow-hidden min-h-0 min-w-0 w-full max-w-full">
+      <div className="space-y-0.5 shrink-0">
+        <h1 className="text-base md:text-xl font-bold">{t('title')}</h1>
+        <p className="hidden md:block text-xs text-muted-foreground">{t('subtitle')}</p>
       </div>
 
       <TransactionFilters
@@ -262,10 +262,10 @@ export function TransactionHistory() {
         onReset={handleResetFilters}
       />
 
-      <Card className="flex-1 flex flex-col min-h-0 overflow-hidden">
-        <CardHeader className="border-b shrink-0 py-3 px-3 md:p-6">
-          <CardTitle className="text-base md:text-lg">{t('transactions')}</CardTitle>
-          <CardDescription className="text-xs md:text-sm">
+      <Card className="flex-1 flex flex-col min-h-0 overflow-hidden py-0 gap-0">
+        <CardHeader className="border-b shrink-0 px-3 py-2 md:px-4 md:py-2.5">
+          <CardTitle className="text-sm md:text-base">{t('transactions')}</CardTitle>
+          <CardDescription className="text-[10px] md:text-xs">
             {pagination && `${t('showing')} ${formatNumber(transactions.length)} ${t('of')} ${formatNumber(pagination.total)} ${t('transactions')}`}
           </CardDescription>
         </CardHeader>
@@ -289,15 +289,15 @@ export function TransactionHistory() {
       </Card>
 
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between shrink-0 gap-2 pb-1">
-          <div className="text-xs sm:text-sm text-muted-foreground">
+        <div className="flex items-center justify-between shrink-0 gap-2">
+          <div className="text-[10px] sm:text-xs text-muted-foreground">
             {t('page')} {formatNumber(pagination.page)} {t('of')} {formatNumber(pagination.totalPages)}
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-1.5">
             <Button
               variant="outline"
               size="sm"
-              className="h-9 touch-manipulation"
+              className="h-8 text-xs touch-manipulation"
               onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
             >
@@ -306,7 +306,7 @@ export function TransactionHistory() {
             <Button
               variant="outline"
               size="sm"
-              className="h-9 touch-manipulation"
+              className="h-8 text-xs touch-manipulation"
               onClick={() => setCurrentPage(Math.min(pagination.totalPages, currentPage + 1))}
               disabled={currentPage === pagination.totalPages}
             >
