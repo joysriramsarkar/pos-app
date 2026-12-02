@@ -434,7 +434,7 @@ export function ProductGrid({
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto pb-20 lg:pb-0">
         <div className="p-2 sm:p-4 md:p-5">
           {isStoreLoading && filteredProducts.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-10 sm:py-16 text-center bg-card rounded-xl sm:rounded-2xl border border-dashed border-border/60">
