@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireAuth } from "@/lib/api-middleware";
 import { requireBusinessContext, checkPermission, BusinessRole } from "@/lib/tenant";
 import { logAudit } from "@/lib/audit";
+import { normalizeEmail, normalizeUserPhone, phoneLookupValues } from "@/lib/identity";
 
 const VALID_ROLES: BusinessRole[] = ["ADMIN", "MANAGER", "CASHIER", "VIEWER"];
 
@@ -94,15 +95,55 @@ export async function POST(request: NextRequest) {
         : "CASHIER";
 
     // Check if user already exists globally
+    const normalizedEmail = normalizeEmail(email);
+    const normalizedPhone = normalizeUserPhone(phone);
+    const phoneValues = phoneLookupValues(phone);
+
+    // A matching username means "invite this existing account into the
+    // business". Email/phone matches must NEVER silently resolve to another
+    // user (the owner reusing their own email would otherwise attach the
+    // owner's account instead of creating the new user).
     let user = await db.user.findFirst({
       where: {
-        OR: [
-          { username: { equals: username, mode: "insensitive" as const } },
-          ...(phone ? [{ phone }] : []),
-          ...(email ? [{ email: { equals: email, mode: "insensitive" as const } }] : []),
-        ],
+        username: { equals: username.trim(), mode: "insensitive" as const },
       },
     });
+
+    if (!user) {
+      if (normalizedEmail) {
+        const emailOwner = await db.user.findFirst({
+          where: { email: { equals: normalizedEmail, mode: "insensitive" as const } },
+        });
+        if (emailOwner) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: "EMAIL_IN_USE",
+              field: "email",
+              error: "This email is already used by another account",
+            },
+            { status: 409 }
+          );
+        }
+      }
+
+      if (phoneValues.length > 0) {
+        const phoneOwner = await db.user.findFirst({
+          where: { phone: { in: phoneValues } },
+        });
+        if (phoneOwner) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: "PHONE_IN_USE",
+              field: "phone",
+              error: "This phone number is already used by another account",
+            },
+            { status: 409 }
+          );
+        }
+      }
+    }
 
     if (user) {
       // Check if user already belongs to this business
@@ -169,10 +210,10 @@ export async function POST(request: NextRequest) {
     const result = await db.$transaction(async (tx) => {
       const newUser = await tx.user.create({
         data: {
-          username,
-          email: email || null,
+          username: username.trim(),
+          email: normalizedEmail,
           name,
-          phone: phone || null,
+          phone: normalizedPhone,
           passwordHash,
           isActive: true,
         },
@@ -214,6 +255,17 @@ export async function POST(request: NextRequest) {
     });
   } catch (error: unknown) {
     console.error("[USERS_POST]", error);
+    const prismaCode = (error as { code?: string })?.code;
+    if (prismaCode === "P2002") {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "IDENTITY_IN_USE",
+          error: "That username, email or phone is already used by another account",
+        },
+        { status: 409 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: "Internal server error" },
       { status: 500 }

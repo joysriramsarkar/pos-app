@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "457449274796-q2ia0kgqk1cvcbu13atc76fm5m3sb6bg.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.onuron.pos",
+            "certificate_hash": "c6629d7f7140c40b61fd1a87b39f97751b915f7c"
+          }
+        },
+        {
           "client_id": "457449274796-kldg5p8fct6npvn7ola3v4o4hp5bmukp.apps.googleusercontent.com",
           "client_type": 3
         }

@@ -97,7 +97,16 @@ function useUserForm(
 
     try {
       setLoading(true);
-      const payload: User & { password?: string } = { ...formData };
+      // Always send cleared email/phone as explicit null. JSON.stringify drops
+      // `undefined`, which previously made "delete email/phone" silently keep
+      // the old value on the server.
+      const payload: Record<string, unknown> = {
+        username: formData.username,
+        name: formData.name,
+        role: formData.role,
+        email: formData.email?.trim() ? formData.email.trim() : null,
+        phone: formData.phone?.trim() ? formData.phone.trim() : null,
+      };
 
       if (password) {
         payload.password = password;
@@ -113,9 +122,23 @@ function useUserForm(
       });
 
       if (!response.ok) {
-        const error = await response.json();
+        const error = await response.json().catch(() => ({} as Record<string, unknown>));
+        const code = typeof error.code === 'string' ? error.code : '';
+        if (code === 'EMAIL_IN_USE') {
+          setErrors((prev) => ({ ...prev, email: t("email_in_use") }));
+          return;
+        }
+        if (code === 'PHONE_IN_USE') {
+          setErrors((prev) => ({ ...prev, phone: t("phone_in_use") }));
+          return;
+        }
+        if (code === 'USERNAME_IN_USE') {
+          setErrors((prev) => ({ ...prev, username: t("username_in_use") }));
+          return;
+        }
         throw new Error(
-          error.error || (isEditing ? t("update_failed") : t("add_failed")),
+          (typeof error.error === 'string' && error.error) ||
+            (isEditing ? t("update_failed") : t("add_failed")),
         );
       }
 
@@ -173,17 +196,30 @@ export function AddUserDialog({
     handleSubmit,
   } = useUserForm(user, onClose, onSuccess);
 
+  const isOwner = user?.role === "OWNER";
+  const roleDescription =
+    formData.role === "OWNER"
+      ? t("role_owner_desc")
+      : formData.role === "ADMIN"
+      ? t("role_admin_desc")
+      : formData.role === "MANAGER"
+      ? t("role_manager_desc")
+      : formData.role === "CASHIER"
+      ? t("role_cashier_desc")
+      : t("role_viewer_desc");
+
   return (
     <Dialog open={true} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[500px] w-[95vw] max-h-[90dvh] overflow-y-auto">
-        <DialogHeader>
+      <DialogContent className="sm:max-w-[500px] w-[calc(100vw-1rem)] max-h-[90dvh] p-0 sm:p-0 gap-0 flex flex-col overflow-hidden">
+        <DialogHeader className="shrink-0 border-b px-4 py-3 pr-10 text-left sm:px-6 sm:py-4">
           <DialogTitle>{isEditing ? t("edit_user") : t("add_new_user")}</DialogTitle>
           <DialogDescription>
             {t("enter_user_details")}
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
           {/* Username */}
           <div className="space-y-2">
             <Label htmlFor="username">{t("username_label")}</Label>
@@ -228,7 +264,7 @@ export function AddUserDialog({
               type="email"
               value={formData.email || ""}
               onChange={(e) =>
-                setFormData({ ...formData, email: e.target.value || undefined })
+                setFormData({ ...formData, email: e.target.value })
               }
               placeholder={t("enter_email")}
               disabled={loading}
@@ -245,10 +281,13 @@ export function AddUserDialog({
             <PhoneInput
               id="phone"
               value={formData.phone || ""}
-              onChange={(value) => setFormData({ ...formData, phone: value || undefined })}
+              onChange={(value) => setFormData({ ...formData, phone: value || "" })}
               placeholder={t("enter_phone")}
               disabled={loading}
             />
+            {errors.phone && (
+              <p className="text-sm text-destructive">{errors.phone}</p>
+            )}
           </div>
 
           {/* Role */}
@@ -259,30 +298,27 @@ export function AddUserDialog({
               onValueChange={(value: User["role"]) =>
                 setFormData({ ...formData, role: value })
               }
-              disabled={loading}
+              disabled={loading || isOwner}
             >
-              <SelectTrigger>
-                <SelectValue />
+              <SelectTrigger id="role" className="w-full">
+                <SelectValue placeholder={t("select_role")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ADMIN">{t("role_admin")} - {t("role_admin_desc")}</SelectItem>
-                <SelectItem value="MANAGER">
-                  {t("role_manager")} - {t("role_manager_desc")}
-                </SelectItem>
-                <SelectItem value="CASHIER">
-                  {t("role_cashier")} - {t("role_cashier_desc")}
-                </SelectItem>
-                <SelectItem value="VIEWER">
-                  {t("role_viewer")} - {t("role_viewer_desc")}
-                </SelectItem>
+                {isOwner && (
+                  <SelectItem value="OWNER">{t("role_owner")}</SelectItem>
+                )}
+                <SelectItem value="ADMIN">{t("role_admin")}</SelectItem>
+                <SelectItem value="MANAGER">{t("role_manager")}</SelectItem>
+                <SelectItem value="CASHIER">{t("role_cashier")}</SelectItem>
+                <SelectItem value="VIEWER">{t("role_viewer")}</SelectItem>
               </SelectContent>
             </Select>
-            <p className="text-xs text-muted-foreground">
-              {formData.role === "ADMIN" && t("role_admin_desc")}
-              {formData.role === "MANAGER" && t("role_manager_desc")}
-              {formData.role === "CASHIER" && t("role_cashier_desc")}
-              {formData.role === "VIEWER" && t("role_viewer_desc")}
-            </p>
+            <p className="text-xs text-muted-foreground">{roleDescription}</p>
+            {isOwner && (
+              <p className="text-xs text-amber-600 dark:text-amber-400">
+                {t("owner_role_locked")}
+              </p>
+            )}
           </div>
 
           {/* Password */}
@@ -324,20 +360,23 @@ export function AddUserDialog({
             )}
           </div>
 
+          </div>
+
           {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4">
+          <div className="flex shrink-0 flex-col-reverse gap-2 border-t bg-background px-4 py-3 sm:flex-row sm:justify-end sm:px-6">
             <Button
               type="button"
               variant="outline"
               onClick={onClose}
               disabled={loading}
+              className="w-full sm:w-auto"
             >
               {tc("cancel")}
             </Button>
             <Button
               type="submit"
               disabled={loading}
-              className="bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 gap-2"
+              className="w-full sm:w-auto bg-blue-600 text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 gap-2"
             >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {isEditing ? t("update_user") : t("create_user")}

@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Table,
   TableBody,
@@ -19,6 +18,7 @@ import {
   X,
   Loader2,
   AlertCircle,
+  AlertTriangle,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useIsAdmin } from "@/hooks/use-permissions";
@@ -40,7 +40,6 @@ const AddUserDialog = React.lazy(() =>
 
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 
 export interface User {
   id: string;
@@ -54,15 +53,10 @@ export interface User {
   updatedAt: string;
 }
 
-interface UsersManagementProps {
-  currentUserRole?: string;
-}
-
-export function UsersManagement({ currentUserRole }: UsersManagementProps) {
+export function UsersManagement() {
   const t = useTranslations("Users");
   const tc = useTranslations("Common");
   const isAdmin = useIsAdmin();
-  const router = useRouter();
   const { toast } = useToast();
 
   const [users, setUsers] = useState<User[]>([]);
@@ -72,6 +66,31 @@ export function UsersManagement({ currentUserRole }: UsersManagementProps) {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<User | null>(null);
   const [deleting, setDeleting] = useState(false);
+
+  // Existing data may already contain the same email/phone on two accounts
+  // (for example a case-variant email from before validation existed). New
+  // saves are blocked, but we flag the old rows so the owner can fix them.
+  const duplicateContacts = useMemo(() => {
+    const emailCounts = new Map<string, number>();
+    const phoneCounts = new Map<string, number>();
+    for (const user of users) {
+      const emailKey = user.email?.trim().toLowerCase();
+      if (emailKey) emailCounts.set(emailKey, (emailCounts.get(emailKey) ?? 0) + 1);
+      const phoneKey = user.phone?.replace(/\D/g, '').slice(-10);
+      if (phoneKey) phoneCounts.set(phoneKey, (phoneCounts.get(phoneKey) ?? 0) + 1);
+    }
+    return { emailCounts, phoneCounts };
+  }, [users]);
+
+  const hasDuplicateEmail = (user: User) => {
+    const key = user.email?.trim().toLowerCase();
+    return !!key && (duplicateContacts.emailCounts.get(key) ?? 0) > 1;
+  };
+
+  const hasDuplicatePhone = (user: User) => {
+    const key = user.phone?.replace(/\D/g, '').slice(-10);
+    return !!key && (duplicateContacts.phoneCounts.get(key) ?? 0) > 1;
+  };
 
   const fetchUsers = async () => {
     try {
@@ -143,6 +162,23 @@ export function UsersManagement({ currentUserRole }: UsersManagementProps) {
     return colors[role] || "bg-gray-100 text-gray-800";
   };
 
+  const getRoleLabel = (role: string) => {
+    switch (role) {
+      case "OWNER":
+        return t("role_owner");
+      case "ADMIN":
+        return t("role_admin");
+      case "MANAGER":
+        return t("role_manager");
+      case "CASHIER":
+        return t("role_cashier");
+      case "VIEWER":
+        return t("role_viewer");
+      default:
+        return role;
+    }
+  };
+
   if (!isAdmin) {
     return (
       <div className="flex-1 min-h-0 overflow-y-auto p-4 md:p-6">
@@ -207,10 +243,32 @@ export function UsersManagement({ currentUserRole }: UsersManagementProps) {
                     <TableRow key={user.id}>
                       <TableCell className="font-medium">{user.username}</TableCell>
                       <TableCell>{user.name}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{user.email || "-"}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">{user.phone || "-"}</TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <span className={hasDuplicateEmail(user) ? 'text-amber-600 dark:text-amber-400' : undefined}>
+                            {user.email || "-"}
+                          </span>
+                          {hasDuplicateEmail(user) && (
+                            <span title={t("duplicate_contact_warning")}>
+                              <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                            </span>
+                          )}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-sm text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <span className={hasDuplicatePhone(user) ? 'text-amber-600 dark:text-amber-400' : undefined}>
+                            {user.phone || "-"}
+                          </span>
+                          {hasDuplicatePhone(user) && (
+                            <span title={t("duplicate_contact_warning")}>
+                              <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+                            </span>
+                          )}
+                        </span>
+                      </TableCell>
                       <TableCell>
-                        <Badge className={getRoleColor(user.role)}>{user.role}</Badge>
+                        <Badge className={getRoleColor(user.role)}>{getRoleLabel(user.role)}</Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-1">
@@ -263,19 +321,25 @@ export function UsersManagement({ currentUserRole }: UsersManagementProps) {
                     <h3 className="font-semibold text-base text-foreground leading-tight">{user.name}</h3>
                     <p className="text-xs text-muted-foreground mt-0.5">@{user.username}</p>
                   </div>
-                  <Badge className={getRoleColor(user.role)}>{user.role}</Badge>
+                  <Badge className={getRoleColor(user.role)}>{getRoleLabel(user.role)}</Badge>
                 </div>
                 
                 <div className="grid grid-cols-2 gap-3 text-xs py-2.5 border-t border-b border-border/50">
                   <div className="min-w-0">
                     <span className="text-muted-foreground block mb-0.5">{t("email")}</span>
-                    <span className="font-medium text-foreground truncate block">{user.email || "-"}</span>
+                    <span className="font-medium text-foreground break-all block leading-tight">{user.email || "-"}</span>
                   </div>
                   <div className="min-w-0">
                     <span className="text-muted-foreground block mb-0.5">{t("phone")}</span>
-                    <span className="font-medium text-foreground block truncate">{user.phone || "-"}</span>
+                    <span className="font-medium text-foreground block break-all leading-tight">{user.phone || "-"}</span>
                   </div>
                 </div>
+                {(hasDuplicateEmail(user) || hasDuplicatePhone(user)) && (
+                  <p className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-400">
+                    <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                    {t("duplicate_contact_warning")}
+                  </p>
+                )}
 
                 <div className="flex justify-between items-center pt-1.5 gap-2">
                   <div className="flex items-center">

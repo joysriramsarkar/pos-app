@@ -58,7 +58,7 @@ export default function PurchaseOrderManagement() {
   const [formDiscountValue, setFormDiscountValue] = useState('0');
   const [formCashAmount, setFormCashAmount] = useState('');
   const [formUpiAmount, setFormUpiAmount] = useState('');
-  const [formUpdateStock, setFormUpdateStock] = useState(false);
+  const [formUpdateStock, setFormUpdateStock] = useState(true);
 
   // Receive form state
   const [receiveUpdateStock, setReceiveUpdateStock] = useState(false);
@@ -279,15 +279,15 @@ export default function PurchaseOrderManagement() {
     setFormDiscountValue('0');
     setFormCashAmount('');
     setFormUpiAmount('');
-    setFormUpdateStock(false);
+    setFormUpdateStock(true);
   };
 
-  const handleCreateOrder = async (directReceive = false) => {
+  const handleCreateOrder = async () => {
     if (formItems.length === 0) {
       toast.error(t('add_products'));
       return;
     }
-    if (directReceive && formAmountPaid) {
+    if (formAmountPaid) {
       const parsedPaid = parseFloat(formAmountPaid);
       if (!isNaN(parsedPaid) && parsedPaid > formTotal) {
         toast.error('পরিশোধিত টাকা ক্রয়ের মোট পরিমাণের চেয়ে বেশি হতে পারবে না।');
@@ -310,37 +310,34 @@ export default function PurchaseOrderManagement() {
           })),
           expectedDate: formExpectedDate || null,
           notes: formNotes || null,
-          directReceive,
-          updateStock: directReceive ? true : formUpdateStock,
-          amountPaid: (directReceive && formAmountPaid) ? parseFloat(formAmountPaid) : undefined,
-          paymentMethod: directReceive ? formPaymentMethod : undefined,
-          cashAmount: (directReceive && formPaymentMethod === 'Mixed') ? (parseFloat(formCashAmount) || 0) : undefined,
-          upiAmount: (directReceive && formPaymentMethod === 'Mixed') ? (parseFloat(formUpiAmount) || 0) : undefined,
+          // Bill entry always receives the goods immediately and records payment.
+          directReceive: true,
+          updateStock: formUpdateStock,
+          amountPaid: formAmountPaid ? parseFloat(formAmountPaid) : undefined,
+          paymentMethod: formPaymentMethod,
+          cashAmount: formPaymentMethod === 'Mixed' ? (parseFloat(formCashAmount) || 0) : undefined,
+          upiAmount: formPaymentMethod === 'Mixed' ? (parseFloat(formUpiAmount) || 0) : undefined,
           gstPercentage: formGstPercentage ? parseFloat(formGstPercentage) : undefined,
         }),
       });
       const data = await res.json();
       if (data.success) {
-        if (directReceive) {
-          toast.success('ক্রয় সফল হয়েছে');
-          
-          if (formUpdateStock) {
-            try {
-              const productsStore = useProductsStore.getState();
-              const { ProductsDB } = await import('@/lib/offline/indexeddb');
-              for (const item of formItems) {
-                const parsedQty = parseFloat(item.quantity as string) || 0;
-                productsStore.updateProductStock(item.productId, parsedQty);
-                await ProductsDB.updateStock(item.productId, parsedQty);
-              }
-            } catch (dbError) {
-              console.error('Failed to update local stock cache:', dbError);
-            }
-          }
+        toast.success('ক্রয় বিল এন্ট্রি হয়েছে');
 
-        } else {
-          toast.success(t('order_created'));
+        if (formUpdateStock) {
+          try {
+            const productsStore = useProductsStore.getState();
+            const { ProductsDB } = await import('@/lib/offline/indexeddb');
+            for (const item of formItems) {
+              const parsedQty = parseFloat(item.quantity as string) || 0;
+              productsStore.updateProductStock(item.productId, parsedQty);
+              await ProductsDB.updateStock(item.productId, parsedQty);
+            }
+          } catch (dbError) {
+            console.error('Failed to update local stock cache:', dbError);
+          }
         }
+
         setShowCreateDialog(false);
         resetForm();
         fetchOrders();

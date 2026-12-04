@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useRef, Suspense } from "react";
+import { useState, useEffect, useRef } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useSettingsStore } from "@/stores/settings-store";
 import { Button } from "@/components/ui/button";
@@ -28,7 +28,7 @@ import {
   signInWithPhoneNumber,
   type ConfirmationResult,
 } from "firebase/auth";
-import { Lock, Phone, RefreshCw, KeyRound, ArrowLeft, ShieldCheck, Languages } from "lucide-react";
+import { Lock, Phone, RefreshCw, KeyRound, ArrowLeft, ShieldCheck } from "lucide-react";
 import { signInWithPopup, getRedirectResult, GoogleAuthProvider, auth as firebaseAuth } from "@/lib/firebase";
 
 export default function LoginForm() {
@@ -46,7 +46,6 @@ export default function LoginForm() {
     }
   };
 
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { toast } = useToast();
 
@@ -75,6 +74,11 @@ export default function LoginForm() {
   // Google Sign-in State
   const [googleLoading, setGoogleLoading] = useState(false);
   const [googleError, setGoogleError] = useState("");
+
+  // Only one login method may run at a time; otherwise a user can click the
+  // password button while Google is still completing and see a misleading
+  // "wrong username or password" error.
+  const anyLoginLoading = passwordLoading || otpLoading || googleLoading;
 
   useEffect(() => {
     // Clear any cached session and IndexedDB when on the login page
@@ -124,8 +128,12 @@ export default function LoginForm() {
   // 1. Password Login Submit
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (passwordLoading || googleLoading || otpLoading) return;
     setPasswordLoading(true);
     setPasswordError("");
+    // A stale error from the Google/OTP path must not look like this login failed.
+    setGoogleError("");
+    setOtpError("");
 
     try {
       const result = await signIn("credentials", {
@@ -151,8 +159,13 @@ export default function LoginForm() {
   // signInWithPopup is not supported in WebView environments and opens an
   // external browser. On web we keep the popup for a smoother UX.
   const handleGoogleSignIn = async () => {
+    if (googleLoading || passwordLoading || otpLoading) return;
     setGoogleLoading(true);
     setGoogleError("");
+    // Clear errors from the other tabs so a successful Google attempt never
+    // leaves "wrong username or password" visible underneath the button.
+    setPasswordError("");
+    setOtpError("");
 
     try {
       const provider = new GoogleAuthProvider();
@@ -202,7 +215,9 @@ export default function LoginForm() {
         });
 
         if (signInResult?.error) {
-          setGoogleError(signInResult.error);
+          setGoogleError(
+            "Google লগইন ব্যর্থ হয়েছে। এই Google ইমেইল কোনো অ্যাকাউন্টে যুক্ত না থাকলে, অথবা একই ইমেইল একাধিক অ্যাকাউন্টে থাকলে এমন হয়। আগে পাসওয়ার্ড দিয়ে লগইন করে Settings → Google অ্যাকাউন্ট / ব্যবহারকারী থেকে ঠিক করুন।"
+          );
         } else {
           toast({
             title: "✅ Google লগইন সফল!",
@@ -254,8 +269,10 @@ export default function LoginForm() {
         // User closed popup — silent
       } else if (errorObj.code === "auth/unauthorized-domain") {
         setGoogleError("⚠️ এই ডোমেইন Firebase-এ অনুমোদিত নয়। Firebase Console > Authentication > Settings > Authorized domains-এ যোগ করুন।");
+      } else if (errorObj.code === "10" || /DEVELOPER_ERROR|\[10\]/i.test(errorObj.message || "")) {
+        setGoogleError("Google লগইন কনফিগারেশন সমস্যা (DEVELOPER_ERROR)। Firebase Console-এ Android অ্যাপের SHA-1 ফিঙ্গারপ্রিন্ট যোগ করে নতুন google-services.json দিয়ে অ্যাপ রিবিল্ড করুন।");
       } else if (errorObj.code === "16" || /\[16\]|reauth/i.test(errorObj.message || "")) {
-        setGoogleError("Google সেশন পুরোনো হয়ে গেছে বা সাইন-ইন বাতিল হয়েছে। আবার চেষ্টা করুন। বারবার হলে পাসওয়ার্ড দিয়ে লগইন করে Settings → Change Password → Google অ্যাকাউন্ট যুক্ত করুন।");
+        setGoogleError("Google সেশন পুরোনো হয়ে গেছে বা সাইন-ইন বাতিল হয়েছে। আবার চেষ্টা করুন। বারবার হলে পাসওয়ার্ড দিয়ে লগইন করে Settings → Google অ্যাকাউন্ট থেকে যুক্ত করুন।");
       } else {
         setGoogleError(errorObj.message || "Google লগইনে সমস্যা হয়েছে। আবার চেষ্টা করুন।");
       }
@@ -276,13 +293,18 @@ export default function LoginForm() {
           return;
         }
         setGoogleLoading(true);
+        setGoogleError("");
+        setPasswordError("");
+        setOtpError("");
         const idToken = await result.user.getIdToken();
         const signInResult = await signIn("credentials", {
           idToken,
           redirect: false,
         });
         if (signInResult?.error) {
-          setGoogleError(signInResult.error);
+          setGoogleError(
+            "Google লগইন ব্যর্থ হয়েছে। এই Google ইমেইল কোনো অ্যাকাউন্টে যুক্ত না থাকলে, অথবা একই ইমেইল একাধিক অ্যাকাউন্টে থাকলে এমন হয়। আগে পাসওয়ার্ড দিয়ে লগইন করে Settings → Google অ্যাকাউন্ট / ব্যবহারকারী থেকে ঠিক করুন।"
+          );
         } else {
           toast({
             title: "✅ Google লগইন সফল!",
@@ -313,7 +335,10 @@ export default function LoginForm() {
   // 2. Setup Recaptcha and Send OTP
   const handleSendOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (otpLoading || googleLoading || passwordLoading) return;
     setOtpError("");
+    setGoogleError("");
+    setPasswordError("");
 
     const formattedPhone = getFormattedPhone();
     if (phoneNumber.trim().length < 8) {
@@ -407,7 +432,10 @@ export default function LoginForm() {
   // 3. Verify OTP & Complete Login
   const handleVerifyOtp = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (otpLoading || googleLoading || passwordLoading) return;
     setOtpError("");
+    setGoogleError("");
+    setPasswordError("");
 
     if (otpCode.length !== 6) {
       setOtpError("৬ ডিজিটের সম্পূর্ণ ওটিপি দিন (Please enter the 6-digit OTP)");
@@ -587,7 +615,7 @@ export default function LoginForm() {
                 <Button
                   type="submit"
                   className="w-full h-11 text-base bg-blue-600 hover:bg-blue-700 text-white dark:bg-blue-500 dark:hover:bg-blue-600 touch-manipulation font-semibold"
-                  disabled={passwordLoading}
+                  disabled={anyLoginLoading}
                 >
                   {passwordLoading ? (
                     <span className="flex items-center gap-2">
@@ -650,7 +678,7 @@ export default function LoginForm() {
                   <Button
                     type="submit"
                     className="w-full h-11 text-base bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-500 dark:hover:bg-emerald-600 touch-manipulation font-semibold"
-                    disabled={otpLoading}
+                    disabled={anyLoginLoading}
                   >
                     {otpLoading ? (
                       <span className="flex items-center gap-2">
@@ -713,7 +741,7 @@ export default function LoginForm() {
                   <Button
                     type="submit"
                     className="w-full h-11 text-base bg-emerald-600 hover:bg-emerald-700 text-white dark:bg-emerald-500 dark:hover:bg-emerald-600 touch-manipulation font-semibold"
-                    disabled={otpLoading || otpCode.length !== 6}
+                    disabled={anyLoginLoading || otpCode.length !== 6}
                   >
                     {otpLoading ? (
                       <span className="flex items-center gap-2">
@@ -770,7 +798,7 @@ export default function LoginForm() {
               variant="outline"
               className="w-full h-11 text-base flex items-center justify-center gap-3 border-2 hover:bg-muted/60 transition-all touch-manipulation font-medium"
               onClick={handleGoogleSignIn}
-              disabled={googleLoading}
+              disabled={anyLoginLoading}
             >
               {googleLoading ? (
                 <RefreshCw className="w-4 h-4 animate-spin" />

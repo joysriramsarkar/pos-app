@@ -1,12 +1,19 @@
 import { useEffect } from 'react';
 import { useProductsStore, useSyncStore, useQuantityUsageStore } from '@/stores/pos-store';
-import { ProductsDB } from '@/lib/offline/indexeddb';
+import { ProductsDB, setActiveTenant } from '@/lib/offline/indexeddb';
 import { refreshProductsFromServer } from '@/lib/products-sync';
 
-export function usePosProducts(_activeUser?: any) {
+export function usePosProducts(activeUser?: { businessId?: string } | null) {
+  const businessId = activeUser?.businessId;
+
   // Load products on mount (paginated — allow longer than a single request)
   useEffect(() => {
+    // The first render after login can happen before next-auth resolves the
+    // session. Without a businessId IndexedDB would throw, so defer until the
+    // tenant is known and re-run automatically when it arrives.
+    if (!businessId) return;
 
+    setActiveTenant(businessId);
     let cancelled = false;
     const controller = new AbortController();
     // Full catalog can take multiple pages; 8s was aborting mid-load in dev/slow nets
@@ -132,7 +139,7 @@ export function usePosProducts(_activeUser?: any) {
       window.clearTimeout(timeoutId);
       controller.abort(new DOMException('Products load cancelled', 'AbortError'));
     };
-  }, []);
+  }, [businessId]);
 
   // Load quantity suggestions on mount from last 30 days of sales
   useEffect(() => {

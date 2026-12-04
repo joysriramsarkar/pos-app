@@ -6,7 +6,7 @@ import { useSettingsStore, AppSettings } from "@/stores/settings-store";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { Store, Printer, Database, Palette, Users, Globe, Receipt, Key, Tags } from "lucide-react";
+import { Store, Printer, Database, Palette, Users, Globe, Receipt, Key, Tags, Link2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useTheme } from "@/components/providers/ThemeProvider";
 import { UsersManagement } from "./UsersManagement";
@@ -20,6 +20,7 @@ import LanguageTab from "./settings/LanguageTab";
 import BillingTab from "./settings/BillingTab";
 import CategoriesTab from "./settings/CategoriesTab";
 import AboutTab from "./settings/AboutTab";
+import GoogleAccountCard from "./settings/GoogleAccountCard";
 import { ShieldCheck } from "lucide-react";
 import { BusinessProfileCard } from "@/components/settings/BusinessProfileCard";
 
@@ -126,6 +127,7 @@ export default function SettingsManagement() {
 
   const tabs = [
     { value: "profile", label: t("profile"), icon: Store, hasChanges: hasProfileChanges },
+    { value: "google", label: t("google_account"), icon: Link2, hasChanges: () => false },
     { value: "printer", label: t("printer"), icon: Printer, hasChanges: hasPrinterChanges },
     { value: "billing", label: t("billing"), icon: Receipt, hasChanges: hasBillingChanges },
     { value: "theme", label: t("theme"), icon: Palette, hasChanges: hasThemeChanges },
@@ -151,7 +153,7 @@ export default function SettingsManagement() {
       <div className="flex-1 min-h-0 overflow-y-scroll p-3 pb-24 md:p-6 lg:pb-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="flex flex-col md:flex-row gap-4 md:gap-6 items-stretch md:items-start w-full">
             {/* Mobile View: Select Dropdown to switch tabs */}
-            <div className="w-full md:hidden mb-1">
+            <div className="w-full md:hidden mb-1 sticky top-0 z-20 bg-muted/20 backdrop-blur-sm pb-2">
               <Select value={activeTab} onValueChange={setActiveTab}>
                 <SelectTrigger className="w-full h-11 bg-background border border-border">
                   <SelectValue />
@@ -193,6 +195,9 @@ export default function SettingsManagement() {
               <TabsContent value="profile" className="m-0 focus-visible:outline-none focus-visible:ring-0 space-y-6">
                 <BusinessProfileCard />
                 <ProfileTab localSettings={localSettings} handleChange={handleChange} handleSave={handleSave} isSaving={isSaving} hasChanges={hasProfileChanges} />
+              </TabsContent>
+              <TabsContent value="google" className="m-0 focus-visible:outline-none focus-visible:ring-0">
+                <GoogleAccountCard />
               </TabsContent>
               <TabsContent value="printer" className="m-0 focus-visible:outline-none focus-visible:ring-0">
                 <PrinterTab localSettings={localSettings} handleChange={handleChange} handleSave={handleSave} isSaving={isSaving} hasChanges={hasPrinterChanges} />

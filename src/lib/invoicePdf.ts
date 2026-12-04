@@ -645,3 +645,72 @@ export async function shareInvoiceFromSale(
     dialogTitle: 'Share Invoice',
   });
 }
+
+/**
+ * Open the Android system print dialog for a PDF blob.
+ * Returns false outside the native app or when the native plugin is missing
+ * (older installed APK), so callers can fall back to PDF share/download.
+ */
+export async function printPdfWithNativeDialog(
+  blob: Blob,
+  baseFileName: string,
+  jobName?: string,
+): Promise<boolean> {
+  if (!blob || blob.size < 80) return false;
+
+  const { Capacitor, registerPlugin } = await import('@capacitor/core');
+  if (!Capacitor.isNativePlatform()) return false;
+
+  const { Filesystem, Directory } = await import('@capacitor/filesystem');
+  const fileName = `${(baseFileName || 'invoice').replace(/[^\w.\-]+/g, '_')}.pdf`;
+  const base64 = await blobToBase64(blob);
+
+  const saved = await Filesystem.writeFile({
+    path: fileName,
+    data: base64,
+    directory: Directory.Cache,
+  });
+
+  const NativePrint = registerPlugin<{
+    printPdf(options: { path: string; jobName?: string }): Promise<unknown>;
+  }>('NativePrint');
+
+  await NativePrint.printPdf({ path: saved.uri, jobName: jobName || baseFileName });
+  return true;
+}
+
+/**
+ * Native app: open the real Android print dialog (with PDF-share fallback for
+ * older builds that do not contain the NativePrint bridge yet).
+ */
+export async function printInvoiceFromSale(
+  sale: Sale,
+  format: PrintFormat,
+  store: InvoicePdfStore,
+  footerMessage?: string,
+): Promise<'printed' | 'shared' | 'downloaded'> {
+  const settings = useSettingsStore.getState().settings;
+  const storeCfg: InvoicePdfStore = {
+    name: store.name || settings.store_name || 'Store',
+    nameBn: store.nameBn || settings.store_name_bn || store.name || 'Store',
+    address: store.address ?? settings.store_address,
+    phone: store.phone ?? settings.store_phone,
+    gstNumber: store.gstNumber ?? settings.store_gst,
+  };
+  const footer = footerMessage ?? settings.print_footer;
+  const baseName = `Invoice-${sale.invoiceNumber || Date.now()}`;
+  const blob = await generateInvoicePdfFromSale(sale, format, storeCfg, footer);
+
+  try {
+    const printed = await printPdfWithNativeDialog(blob, baseName, `Invoice ${sale.invoiceNumber}`);
+    if (printed) return 'printed';
+  } catch (err) {
+    console.warn('[invoicePdf] Native print dialog unavailable, sharing PDF instead:', err);
+  }
+
+  return writePdfToCacheAndShare(blob, baseName, {
+    title: `Invoice ${sale.invoiceNumber}`,
+    text: `Invoice from ${storeCfg.name}`,
+    dialogTitle: 'Print / Share Invoice',
+  });
+}

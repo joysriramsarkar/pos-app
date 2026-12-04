@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Virtuoso, TableVirtuoso } from 'react-virtuoso';
 import { Button } from '@/components/ui/button';
@@ -105,7 +105,7 @@ const MobileProductCard = React.memo(function MobileProductCard({
           checked={isSelected}
           onCheckedChange={() => onToggleSelectOne(product.id)}
           aria-label={product.name}
-          className="h-4 w-4"
+          className="h-5 w-5"
         />
       </div>
       <div className="flex-1 min-w-0">
@@ -160,29 +160,29 @@ const MobileProductCard = React.memo(function MobileProductCard({
               {t('sell')}: <span className="font-medium text-foreground">{formatPrice(product.sellingPrice)}</span>
             </span>
           </div>
-          <div className="flex items-center">
+          <div className="flex items-center -mr-1">
             {product.isActive && (
               <>
-                <Button variant="ghost" size="icon" className="h-7 w-7 touch-manipulation" onClick={() => onAddStock?.(product)} aria-label="Add stock">
-                  <Plus className="w-3.5 h-3.5 text-green-600" />
+                <Button variant="ghost" size="icon" className="h-8 w-8 touch-manipulation" onClick={() => onAddStock?.(product)} aria-label="Add stock">
+                  <Plus className="w-4 h-4 text-green-600" />
                 </Button>
-                <Button variant="ghost" size="icon" className="h-7 w-7 touch-manipulation" onClick={() => onAdjustStock(product)} aria-label="Adjust stock">
-                  <MinusCircle className="w-3.5 h-3.5 text-amber-600" />
+                <Button variant="ghost" size="icon" className="h-8 w-8 touch-manipulation" onClick={() => onAdjustStock(product)} aria-label="Adjust stock">
+                  <MinusCircle className="w-4 h-4 text-amber-600" />
                 </Button>
               </>
             )}
-            <Button variant="ghost" size="icon" className="h-7 w-7 touch-manipulation" onClick={() => onEditProduct?.(product)} aria-label="Edit product">
-              <Edit className="w-3.5 h-3.5" />
+            <Button variant="ghost" size="icon" className="h-8 w-8 touch-manipulation" onClick={() => onEditProduct?.(product)} aria-label="Edit product">
+              <Edit className="w-4 h-4" />
             </Button>
             {canDelete && product.isActive && (
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-7 w-7 text-destructive touch-manipulation"
+                className="h-8 w-8 text-destructive touch-manipulation"
                 onClick={() => onDeleteProduct?.(product)}
                 aria-label="Delete product"
               >
-                <Trash2 className="w-3.5 h-3.5" />
+                <Trash2 className="w-4 h-4" />
               </Button>
             )}
           </div>
@@ -410,37 +410,53 @@ export function StockProductList({
       ) : (
         <>
           {/* Mobile Card View (Virtualized) */}
-          <div className="md:hidden h-full">
-            <Virtuoso
-              style={{ height: '100%' }}
-              data={products}
-              components={{
-                Footer: () => (
-                  <div ref={sentinelRef} className="py-4 text-center text-xs text-muted-foreground">
-                    {isLoadingMore && t('loading_more')}
-                  </div>
-                ),
-              }}
-              itemContent={(index, product) => (
-                <MobileProductCard
-                  key={product.id}
-                  index={index}
-                  product={product}
-                  isSelected={selectedIds.has(product.id)}
-                  canDelete={canDelete}
-                  t={t}
-                  tc={tc}
-                  locale={locale}
-                  onToggleSelectOne={onToggleSelectOne}
-                  onAddStock={onAddStock}
-                  onAdjustStock={onAdjustStock}
-                  onEditProduct={onEditProduct}
-                  onDeleteProduct={onDeleteProduct}
-                  formatPrice={formatPrice}
-                  formatNumber={formatNumber}
+          <div className="md:hidden flex flex-col h-full">
+            <div className="shrink-0 flex items-center justify-between gap-2 border-b bg-muted/30 px-2 py-1.5">
+              <label className="flex items-center gap-2 text-xs font-medium select-none">
+                <Checkbox
+                  checked={isAllSelected ? true : isSomeSelected ? 'indeterminate' : false}
+                  onCheckedChange={onToggleSelectAll}
+                  aria-label={t('select_all')}
+                  className="h-4 w-4"
                 />
-              )}
-            />
+                {t('select_all')}
+              </label>
+              <span className="text-[11px] text-muted-foreground tabular-nums">
+                {formatNumber(selectedIds.size)} / {formatNumber(products.length)}
+              </span>
+            </div>
+            <div className="flex-1 min-h-0">
+              <Virtuoso
+                style={{ height: '100%' }}
+                data={products}
+                components={{
+                  Footer: () => (
+                    <div ref={sentinelRef} className="py-4 text-center text-xs text-muted-foreground">
+                      {isLoadingMore && t('loading_more')}
+                    </div>
+                  ),
+                }}
+                itemContent={(index, product) => (
+                  <MobileProductCard
+                    key={product.id}
+                    index={index}
+                    product={product}
+                    isSelected={selectedIds.has(product.id)}
+                    canDelete={canDelete}
+                    t={t}
+                    tc={tc}
+                    locale={locale}
+                    onToggleSelectOne={onToggleSelectOne}
+                    onAddStock={onAddStock}
+                    onAdjustStock={onAdjustStock}
+                    onEditProduct={onEditProduct}
+                    onDeleteProduct={onDeleteProduct}
+                    formatPrice={formatPrice}
+                    formatNumber={formatNumber}
+                  />
+                )}
+              />
+            </div>
           </div>
 
           {/* Desktop Table View (Virtualized) */}

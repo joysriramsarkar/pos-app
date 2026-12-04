@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { BulkStockUpdateDialog } from '../BulkStockUpdateDialog';
 import { StockAdjustmentDialog } from '../StockAdjustmentDialog';
+import { SelectedStockUpdateDialog } from '../SelectedStockUpdateDialog';
 import {
   X,
   TrendingUp,
@@ -24,10 +25,11 @@ import {
   Ban,
   PackagePlus,
   Trash2,
+  CheckSquare,
 } from 'lucide-react';
 import type { Product } from '@/types/pos';
 import { useProductsStore } from '@/stores/pos-store';
-import { convertBengaliToEnglishNumerals, convertEnglishToBengaliNumerals, normalizeSearchText } from '@/lib/utils';
+import { convertBengaliToEnglishNumerals, convertEnglishToBengaliNumerals, normalizeSearchText, cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { ProductsDB } from '@/lib/offline/indexeddb';
 import { useNumberFormat } from '@/hooks/use-number-format';
@@ -61,6 +63,7 @@ export function StockManagement({
   // Batch selection state
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBatchDeleteDialog, setShowBatchDeleteDialog] = useState(false);
+  const [showSelectedStockDialog, setShowSelectedStockDialog] = useState(false);
   const [saving, setSaving] = useState(false);
 
   // Server-side search state
@@ -271,6 +274,22 @@ export function StockManagement({
   // Active products for statistics cards
   const activeProducts = useMemo(() => storeProducts.filter((p) => p.isActive), [storeProducts]);
 
+  // Products currently selected for the floating bulk action bar. Search
+  // results can contain rows that are not in the store page yet, so look in
+  // both sources and de-duplicate by id.
+  const selectedProducts = useMemo(() => {
+    if (selectedIds.size === 0) return [];
+    const pool = [...(searchResults ?? []), ...storeProducts];
+    const seen = new Set<string>();
+    const result: Product[] = [];
+    for (const product of pool) {
+      if (!selectedIds.has(product.id) || seen.has(product.id)) continue;
+      seen.add(product.id);
+      result.push(product);
+    }
+    return result;
+  }, [selectedIds, searchResults, storeProducts]);
+
   const totalStockValue = useMemo(() => {
     return activeProducts
       .filter((p) => p.currentStock > 0)
@@ -345,9 +364,8 @@ export function StockManagement({
     setSaving(true);
     try {
       let successCount = 0;
-      for (const id of selectedIds) {
-        const product = storeProducts.find((p) => p.id === id);
-        if (product && product.isActive) {
+      for (const product of selectedProducts) {
+        if (product.isActive) {
           const updated = {
             ...product,
             isActive: false,
@@ -359,15 +377,19 @@ export function StockManagement({
           });
           if (res.ok) {
             const { data } = await res.json();
-            updateProduct(id, data);
+            updateProduct(product.id, data);
             await ProductsDB.upsert(data);
             successCount++;
           }
         }
       }
-      toast.success(t('batch_deactivate_success'));
-      setSelectedIds(new Set());
-    } catch (error) {
+      if (successCount > 0) {
+        toast.success(t('batch_deactivate_success'));
+        setSelectedIds(new Set());
+      } else {
+        toast.error(t('batch_operation_failed'));
+      }
+    } catch {
       toast.error(t('batch_operation_failed'));
     } finally {
       setSaving(false);
@@ -382,17 +404,23 @@ export function StockManagement({
     }
     setSaving(true);
     try {
+      let successCount = 0;
       for (const id of selectedIds) {
         const res = await fetch(`/api/products?id=${id}`, { method: 'DELETE' });
         if (res.ok) {
           removeProduct(id);
           await ProductsDB.delete(id);
+          successCount++;
         }
       }
-      toast.success(t('batch_delete_success'));
-      setSelectedIds(new Set());
-      setShowBatchDeleteDialog(false);
-    } catch (error) {
+      if (successCount > 0) {
+        toast.success(t('batch_delete_success'));
+        setSelectedIds(new Set());
+        setShowBatchDeleteDialog(false);
+      } else {
+        toast.error(t('batch_operation_failed'));
+      }
+    } catch {
       toast.error(t('batch_operation_failed'));
     } finally {
       setSaving(false);
@@ -543,56 +571,72 @@ export function StockManagement({
         </div>
       </div>
 
-      {/* Batch Operations Bar - Floating at bottom */}
+      {/* Batch Operations Bar - Floating above the mobile bottom nav */}
       {selectedIds.size > 0 && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-4 duration-300">
-          <div className="flex items-center gap-3 bg-card border shadow-lg rounded-xl px-4 py-3 backdrop-blur-sm">
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="font-semibold">
-                {selectedIds.size} {t('selected_count')}
+        <div className="fixed z-50 left-1/2 -translate-x-1/2 w-[calc(100vw-0.75rem)] max-w-md lg:max-w-none lg:w-auto bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] lg:bottom-4 animate-in slide-in-from-bottom-4 duration-300 no-print">
+          <div className="bg-card border shadow-lg rounded-xl p-2.5 sm:px-4 sm:py-3 backdrop-blur-sm">
+            <div className="flex items-center justify-between gap-2">
+              <Badge variant="secondary" className="font-semibold shrink-0">
+                {formatNum(selectedIds.size)} {t('selected_count')}
               </Badge>
-              <Button variant="ghost" size="sm" className="h-7 w-7 p-0" onClick={() => setSelectedIds(new Set())}>
-                <X className="h-4 w-4" />
-              </Button>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-[11px] gap-1"
+                  onClick={toggleSelectAll}
+                  disabled={saving}
+                  title={t('select_all')}
+                >
+                  <CheckSquare className="h-3.5 w-3.5" />
+                  <span>{t('select_all')}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0"
+                  onClick={() => setSelectedIds(new Set())}
+                  aria-label={tc('cancel')}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
             </div>
-            <div className="h-6 w-px bg-border" />
-            <div className="flex items-center gap-2">
+
+            <div className={cn(
+              'mt-2 grid gap-1.5 sm:flex sm:items-center sm:gap-2',
+              canDelete ? 'grid-cols-3' : 'grid-cols-2'
+            )}>
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-1.5 text-xs h-8"
+                className="gap-1 text-[10px] leading-tight h-auto min-h-9 px-1 py-1.5 text-center sm:text-xs sm:h-8 sm:py-1"
                 onClick={handleBatchDeactivate}
                 disabled={saving}
               >
-                <Ban className="h-3.5 w-3.5" />
-                {t('deactivate_selected')}
+                <Ban className="h-3.5 w-3.5 shrink-0" />
+                <span className="whitespace-normal">{t('deactivate_selected')}</span>
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                className="gap-1.5 text-xs h-8"
-                onClick={() => {
-                  const firstSelectedId = Array.from(selectedIds)[0];
-                  const firstProduct = storeProducts.find((p) => p.id === firstSelectedId);
-                  if (firstProduct) {
-                    onAddStock?.(firstProduct);
-                  }
-                }}
-                disabled={saving}
+                className="gap-1 text-[10px] leading-tight h-auto min-h-9 px-1 py-1.5 text-center sm:text-xs sm:h-8 sm:py-1 border-emerald-300 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-400 dark:hover:bg-emerald-950/30"
+                onClick={() => setShowSelectedStockDialog(true)}
+                disabled={saving || selectedProducts.length === 0}
               >
-                <PackagePlus className="h-3.5 w-3.5" />
-                {t('add_stock_selected')}
+                <PackagePlus className="h-3.5 w-3.5 shrink-0" />
+                <span className="whitespace-normal">{t('add_stock_selected')}</span>
               </Button>
               {canDelete && (
                 <Button
                   variant="destructive"
                   size="sm"
-                  className="gap-1.5 text-xs h-8"
+                  className="gap-1 text-[10px] leading-tight h-auto min-h-9 px-1 py-1.5 text-center sm:text-xs sm:h-8 sm:py-1"
                   onClick={() => setShowBatchDeleteDialog(true)}
                   disabled={saving}
                 >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  {t('delete_selected')}
+                  <Trash2 className="h-3.5 w-3.5 shrink-0" />
+                  <span className="whitespace-normal">{t('delete_selected')}</span>
                 </Button>
               )}
             </div>
@@ -619,6 +663,12 @@ export function StockManagement({
       </AlertDialog>
 
       <BulkStockUpdateDialog open={isBulkUpdateOpen} onOpenChange={setIsBulkUpdateOpen} />
+      <SelectedStockUpdateDialog
+        open={showSelectedStockDialog}
+        onOpenChange={setShowSelectedStockDialog}
+        products={selectedProducts}
+        onSuccess={() => setSelectedIds(new Set())}
+      />
       <StockAdjustmentDialog
         product={adjustmentProduct}
         open={!!adjustmentProduct}

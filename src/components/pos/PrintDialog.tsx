@@ -18,10 +18,11 @@ import { Separator } from "@/components/ui/separator";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { InvoicePreview, PrintInvoice } from "./PrintInvoice";
 import type { Sale, PrintFormat } from "@/types/pos";
-import { printToIframe } from "@/lib/printUtility";
+import { printToIframe, printToTopWindowNow } from "@/lib/printUtility";
 import { useSettingsStore } from "@/stores/settings-store";
 import { Share2, Printer } from "lucide-react";
-import { shareInvoiceFromSale, preloadPdfLibs } from "@/lib/invoicePdf";
+import { shareInvoiceFromSale, printInvoiceFromSale, preloadPdfLibs } from "@/lib/invoicePdf";
+import { Capacitor } from "@capacitor/core";
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations } from 'next-intl';
 
@@ -150,6 +151,14 @@ function mapPaperSizeToFormat(size?: string): PrintFormat {
   }
 }
 
+function isMobileBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  // iPadOS reports a desktop "Macintosh" UA; touch points reveal it.
+  return /Android|iPhone|iPad|iPod|Mobile/i.test(ua)
+    || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua));
+}
+
 export function PrintDialog({
   open,
   onOpenChange,
@@ -203,6 +212,89 @@ export function PrintDialog({
         storeConfig={storeConfig}
       />,
     );
+
+    // Capacitor Android/iOS WebView does not implement window.print().
+    // Generate the PDF and open the real Android system print dialog through
+    // the NativePrint bridge. If an older installed APK lacks that bridge,
+    // printInvoiceFromSale falls back to the PDF share sheet.
+    if (Capacitor.isNativePlatform()) {
+      setIsPrinting(true);
+      try {
+        const result = await printInvoiceFromSale(
+          sale,
+          selectedFormat,
+          {
+            name: storeConfig.name,
+            nameBn: storeConfig.nameBn,
+            address: storeConfig.address,
+            phone: storeConfig.phone,
+            gstNumber: storeConfig.gstNumber,
+          },
+          footerMessage,
+        );
+
+        if (result === 'printed') {
+          toast({
+            title: t('print_dialog_opened'),
+            description: t('print_dialog_opened_desc'),
+          });
+        } else {
+          toast({
+            title: result === 'downloaded' ? t('downloaded') : t('shared'),
+            description: result === 'downloaded' ? t('downloaded_desc') : t('shared_desc'),
+          });
+        }
+
+        onPrint?.(selectedFormat);
+        onOpenChange(false);
+      } catch (err: unknown) {
+        console.error('Native print failed:', err);
+        toast({
+          title: t('print_failed'),
+          description: t('print_failed_desc'),
+          variant: 'destructive',
+        });
+      } finally {
+        setIsPrinting(false);
+      }
+      return;
+    }
+
+    // Mobile browsers only honour window.print() while the tap's user
+    // activation is still valid. The async path below waits for images and
+    // frames first, which is too late on Android/iOS — the print overlay stays
+    // on screen and no dialog appears. Keep this path synchronous.
+    if (isMobileBrowser()) {
+      setIsPrinting(true);
+      const printed = printToTopWindowNow({
+        printContent: container,
+        pageStyle: getPageStyle(selectedFormat),
+        format: selectedFormat,
+        onAfterPrint: (completed) => {
+          setIsPrinting(false);
+          if (completed) {
+            onPrint?.(selectedFormat);
+            onOpenChange(false);
+          } else {
+            toast({
+              title: t('print_failed'),
+              description: t('print_failed_desc'),
+              variant: 'destructive',
+            });
+          }
+        },
+      });
+      setIsPrinting(false);
+
+      if (!printed) {
+        toast({
+          title: t('print_failed'),
+          description: t('print_failed_desc'),
+          variant: 'destructive',
+        });
+      }
+      return;
+    }
 
     try {
       const printed = await printToIframe({

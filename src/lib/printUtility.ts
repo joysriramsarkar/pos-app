@@ -289,6 +289,82 @@ function nextFrame(): Promise<void> {
 }
 
 /**
+ * Mobile browsers only allow window.print() while the click's user activation
+ * is still valid. The existing async path waits for images/frames first, which
+ * loses that activation and leaves the mounted print overlay on screen with no
+ * print dialog. This synchronous variant mounts the invoice and calls print()
+ * immediately, from the click handler.
+ */
+export interface SyncTopWindowPrintOptions {
+  printContent: HTMLElement;
+  pageStyle?: string;
+  format?: PrintFormat;
+  /** `completed` is false when print never reported opening (blocked/no-op). */
+  onAfterPrint?: (completed: boolean) => void;
+}
+
+export function printToTopWindowNow(options: SyncTopWindowPrintOptions): boolean {
+  if (typeof window === 'undefined' || typeof window.print !== 'function') return false;
+
+  const printHtml = buildPrintHtml(options.printContent, options.pageStyle, options.format);
+  const root = mountPrintRoot(printHtml);
+  if (!root) return false;
+
+  applyTopWindowPageStyle(options.format);
+
+  let settled = false;
+  let printStarted = false;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let printMedia: MediaQueryList | null = null;
+
+  const onMediaChange = (event: MediaQueryListEvent) => {
+    if (event.matches) {
+      printStarted = true;
+      return;
+    }
+    cleanup(true);
+  };
+
+  const cleanup = (completed: boolean) => {
+    if (settled) return;
+    settled = true;
+    if (timer) clearTimeout(timer);
+    window.removeEventListener?.('afterprint', onAfterPrintHandler);
+    try {
+      printMedia?.removeEventListener?.('change', onMediaChange);
+    } catch {
+      /* older engines */
+    }
+    unmountPrintRoot();
+    clearTopWindowPageStyle();
+    options.onAfterPrint?.(completed);
+  };
+
+  const onAfterPrintHandler = () => cleanup(true);
+
+  try {
+    printMedia = window.matchMedia?.('print') ?? null;
+    printMedia?.addEventListener?.('change', onMediaChange);
+    window.addEventListener?.('afterprint', onAfterPrintHandler, { once: true });
+
+    // Last-resort cleanup if a WebView never fires afterprint/print media.
+    timer = setTimeout(() => cleanup(printStarted), 4000);
+
+    window.focus?.();
+    // Force a synchronous layout so the freshly mounted invoice is part of the
+    // print snapshot even though we cannot await a frame (user activation).
+    void root.offsetHeight;
+    // Must stay in the same synchronous call stack as the user gesture.
+    window.print();
+    return true;
+  } catch (err) {
+    console.warn('[PrintUtil] Synchronous window.print() failed:', err);
+    cleanup(false);
+    return false;
+  }
+}
+
+/**
  * Print the top-level window. This is the primary path on every platform.
  * Resolves to true only when window.print() actually existed and ran.
  */

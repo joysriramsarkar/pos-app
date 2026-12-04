@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { requireAuth } from "@/lib/api-middleware";
 import { requireBusinessContext, checkPermission, BusinessRole } from "@/lib/tenant";
 import { logAudit } from "@/lib/audit";
+import { normalizeEmail, normalizeUserPhone, phoneLookupValues } from "@/lib/identity";
 
 const VALID_ROLES: BusinessRole[] = ["OWNER", "ADMIN", "MANAGER", "CASHIER", "VIEWER"];
 
@@ -59,34 +60,71 @@ export async function PATCH(
       }
     }
 
-    // Check for duplicate username/phone if changing
+    // Check for duplicate username/email/phone if changing
     if (username && username !== membership.user.username) {
       const existingUser = await db.user.findFirst({
         where: {
-          username: { equals: username, mode: "insensitive" },
+          username: { equals: username.trim(), mode: "insensitive" },
           NOT: { id: userId },
         },
       });
       if (existingUser) {
         return NextResponse.json(
-          { success: false, error: "Username already exists" },
+          { success: false, code: "USERNAME_IN_USE", field: "username", error: "Username already exists" },
           { status: 409 }
         );
       }
     }
 
-    if (phone && phone !== membership.user.phone) {
-      const existingPhone = await db.user.findFirst({
+    const nextEmail = normalizeEmail(email);
+    const currentEmail = membership.user.email?.toLowerCase() ?? null;
+    const emailChanged = email !== undefined && nextEmail !== currentEmail;
+
+    if (emailChanged && nextEmail) {
+      const existingEmail = await db.user.findFirst({
         where: {
-          phone,
+          email: { equals: nextEmail, mode: "insensitive" },
           NOT: { id: userId },
         },
       });
-      if (existingPhone) {
+      if (existingEmail) {
         return NextResponse.json(
-          { success: false, error: "Phone number already in use" },
+          {
+            success: false,
+            code: "EMAIL_IN_USE",
+            field: "email",
+            error: "This email is already used by another account",
+          },
           { status: 409 }
         );
+      }
+    }
+
+    const nextPhone = normalizeUserPhone(phone);
+    // Compare the raw stored value: legacy rows may be bare digits and must
+    // not be rewritten (with the wrong country code) unless the user edits.
+    const phoneChanged = phone !== undefined && phone !== membership.user.phone;
+
+    if (phoneChanged && nextPhone) {
+      const phoneValues = phoneLookupValues(nextPhone);
+      if (phoneValues.length > 0) {
+        const existingPhone = await db.user.findFirst({
+          where: {
+            phone: { in: phoneValues },
+            NOT: { id: userId },
+          },
+        });
+        if (existingPhone) {
+          return NextResponse.json(
+            {
+              success: false,
+              code: "PHONE_IN_USE",
+              field: "phone",
+              error: "Phone number already in use",
+            },
+            { status: 409 }
+          );
+        }
       }
     }
 
@@ -110,10 +148,10 @@ export async function PATCH(
 
       // 2. Update user profile fields if provided
       const userUpdateData: Record<string, unknown> = {};
-      if (username !== undefined) userUpdateData.username = username;
-      if (email !== undefined) userUpdateData.email = email;
+      if (username !== undefined) userUpdateData.username = String(username).trim();
       if (name !== undefined) userUpdateData.name = name;
-      if (phone !== undefined) userUpdateData.phone = phone;
+      if (emailChanged) userUpdateData.email = nextEmail;
+      if (phoneChanged) userUpdateData.phone = nextPhone;
       if (password) {
         userUpdateData.passwordHash = await bcrypt.hash(password, 10);
       }
@@ -153,6 +191,17 @@ export async function PATCH(
     });
   } catch (error: unknown) {
     console.error("[USERS_PATCH]", error);
+    const prismaCode = (error as { code?: string })?.code;
+    if (prismaCode === "P2002") {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "IDENTITY_IN_USE",
+          error: "That username, email or phone is already used by another account",
+        },
+        { status: 409 }
+      );
+    }
     return NextResponse.json(
       { success: false, error: "Internal server error" },
       { status: 500 }

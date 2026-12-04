@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { printToIframe } from './printUtility';
+import { printToIframe, printToTopWindowNow } from './printUtility';
 import { Capacitor } from '@capacitor/core';
 import { GlobalWindow } from 'happy-dom';
 
@@ -242,5 +242,55 @@ describe('printToIframe', () => {
       expect(topPrintSpy).toHaveBeenCalled();
       expect(ok).toBe(true);
     });
+  });
+});
+
+describe('printToTopWindowNow (mobile sync path)', () => {
+  let printMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    document.body.innerHTML = '';
+    printMock = vi.fn();
+    Object.defineProperty(global.window, 'print', {
+      configurable: true,
+      writable: true,
+      value: printMock,
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+    try {
+      delete (global.window as any).print;
+    } catch {
+      (global.window as any).print = undefined;
+    }
+  });
+
+  it('mounts the invoice and calls window.print synchronously', () => {
+    const container = document.createElement('div');
+    container.innerHTML = '<div class="thermal-invoice">INV-TEST</div>';
+
+    const ok = printToTopWindowNow({
+      printContent: container,
+      format: 'thermal-80',
+    });
+
+    expect(ok).toBe(true);
+    expect(printMock).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('app-print-root')?.textContent).toContain('INV-TEST');
+  });
+
+  it('removes the print overlay when the print flow never reports completion', () => {
+    const container = document.createElement('div');
+    container.textContent = 'INVOICE';
+
+    printToTopWindowNow({ printContent: container, format: 'thermal-80' });
+    expect(document.getElementById('app-print-root')).not.toBeNull();
+
+    vi.advanceTimersByTime(4100);
+    expect(document.getElementById('app-print-root')).toBeNull();
   });
 });

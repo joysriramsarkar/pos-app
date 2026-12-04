@@ -98,7 +98,7 @@ interface PurchaseOrderFormDialogProps {
   onAddFormItem: () => void;
   onRemoveFormItem: (productId: string) => void;
   onUpdateFormItem: (productId: string, field: 'quantity' | 'unitPrice' | 'gstPercentage' | 'discount', value: number | string) => void;
-  onCreateOrder: (directReceive?: boolean) => void;
+  onCreateOrder: () => void;
 }
 
 export function PurchaseOrderFormDialog({
@@ -169,14 +169,17 @@ export function PurchaseOrderFormDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto"
+        className="w-[calc(100vw-1rem)] sm:max-w-4xl max-h-[90dvh] p-0 sm:p-0 gap-0 flex flex-col overflow-hidden"
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <DialogHeader>
-          <DialogTitle>{t('new_order')}</DialogTitle>
-          <DialogDescription>{t('subtitle')}</DialogDescription>
+        <DialogHeader className="shrink-0 border-b px-4 py-3 pr-10 text-left sm:px-6 sm:py-4">
+          <DialogTitle>{t('new_bill_entry')}</DialogTitle>
+          <DialogDescription>{t('bill_entry_desc')}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">
+          <p className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-[11px] leading-snug text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-300">
+            {t('bill_entry_hint')}
+          </p>
           {/* Supplier */}
           <div>
             <Label>{t('supplier')}</Label>
@@ -688,9 +691,9 @@ export function PurchaseOrderFormDialog({
             </div>
           )}
 
-          {/* Expected Date */}
+          {/* Bill date — also used as the purchase date on the server */}
           <div>
-            <Label>{t('expected_date')}</Label>
+            <Label>{t('bill_date')}</Label>
             <Input
               type="date"
               value={formExpectedDate}
@@ -698,7 +701,8 @@ export function PurchaseOrderFormDialog({
             />
           </div>
 
-          {/* Update Stock Checkbox */}
+          {/* Update Stock Checkbox — default on; can be unchecked for bills
+              whose stock was already added manually */}
           <div className="flex items-center space-x-2 py-2">
             <Checkbox
               id="update-stock"
@@ -791,11 +795,17 @@ export function PurchaseOrderFormDialog({
             </div>
           )}
         </div>
-        <DialogFooter className="gap-2 flex-wrap sm:justify-end">
-          <Button variant="outline" onClick={() => onOpenChange(false)}>{t('cancel') || 'বাতিল'}</Button>
-          <Button onClick={() => onCreateOrder(true)} disabled={saving || formItems.length === 0} className="bg-green-600 text-white hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600">
-            {saving && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-            {t('direct_receive') || 'সরাসরি ক্রয় ও স্টক আপডেট'}
+        <DialogFooter className="shrink-0 border-t bg-background px-4 py-3 sm:px-6 gap-2 flex-row">
+          <Button variant="outline" className="flex-1 sm:flex-none" onClick={() => onOpenChange(false)} disabled={saving}>
+            {t('cancel') || 'বাতিল'}
+          </Button>
+          <Button
+            onClick={() => onCreateOrder()}
+            disabled={saving || formItems.length === 0}
+            className="flex-1 sm:flex-none gap-2 bg-green-600 text-white hover:bg-green-700 dark:bg-green-500 dark:hover:bg-green-600"
+          >
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {t('save_bill_entry')}
           </Button>
         </DialogFooter>
       </DialogContent>

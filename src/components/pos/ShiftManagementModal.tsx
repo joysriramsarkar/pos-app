@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -60,6 +60,23 @@ export function ShiftManagementModal({
   const [closeNotes, setCloseNotes] = useState<string>('');
   const [confirmClose, setConfirmClose] = useState(false);
 
+  // Keep the latest callback in a ref. POSDashboard passes an inline arrow
+  // function, so depending on its identity in useCallback/useEffect made the
+  // "open" effect fire on every parent render → endless fetch/loading loop
+  // that looked like the dialog opening and closing by itself.
+  const onShiftStatusChangeRef = useRef(onShiftStatusChange);
+  useEffect(() => {
+    onShiftStatusChangeRef.current = onShiftStatusChange;
+  }, [onShiftStatusChange]);
+
+  const lastNotifiedShiftId = useRef<string | null | undefined>(undefined);
+  const notifyShiftStatus = useCallback((shift: any | null) => {
+    const nextId = shift?.id ?? null;
+    if (lastNotifiedShiftId.current === nextId) return;
+    lastNotifiedShiftId.current = nextId;
+    onShiftStatusChangeRef.current?.(shift);
+  }, []);
+
   // Fetch current active shift
   const fetchCurrentShift = useCallback(async () => {
     try {
@@ -70,7 +87,7 @@ export function ShiftManagementModal({
 
       if (data.success && data.data) {
         setActiveShift(data.data);
-        onShiftStatusChange?.(data.data);
+        notifyShiftStatus(data.data);
 
         // Fetch detailed summary for active shift
         const summaryRes = await fetch(`/api/shifts/${data.data.id}`);
@@ -83,14 +100,14 @@ export function ShiftManagementModal({
       } else {
         setActiveShift(null);
         setShiftSummary(null);
-        onShiftStatusChange?.(null);
+        notifyShiftStatus(null);
       }
     } catch (err: any) {
       console.error('Error fetching shift status:', err);
     } finally {
       setLoading(false);
     }
-  }, [onShiftStatusChange]);
+  }, [notifyShiftStatus]);
 
   useEffect(() => {
     if (open) {
@@ -183,7 +200,7 @@ export function ShiftManagementModal({
       });
       setActiveShift(null);
       setShiftSummary(null);
-      onShiftStatusChange?.(null);
+      notifyShiftStatus(null);
       onOpenChange(false);
     } catch (err: any) {
       toast({

@@ -99,6 +99,10 @@ export default function CategoriesTab() {
   const [storeType, setStoreType] = useState<StoreTypeId>("general");
   const [draftStoreType, setDraftStoreType] = useState<StoreTypeId>("general");
   const [isLoading, setIsLoading] = useState(true);
+  // Until the first response arrives we do not know the real store type.
+  // Rendering the "general" default in the meantime makes the screen flash
+  // "জেনারেল স্টোর" for a moment before the actual profile loads.
+  const [hasLoadedStoreType, setHasLoadedStoreType] = useState(false);
   const [isSavingType, setIsSavingType] = useState(false);
   const [isSeeding, setIsSeeding] = useState(false);
 
@@ -128,6 +132,7 @@ export default function CategoriesTab() {
       });
     } finally {
       setIsLoading(false);
+      setHasLoadedStoreType(true);
     }
   }, [toast]);
 
@@ -326,6 +331,13 @@ export default function CategoriesTab() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
+          {!hasLoadedStoreType ? (
+            <div className="flex items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              লোড হচ্ছে…
+            </div>
+          ) : (
+            <>
           <div className="flex items-center gap-2 rounded-lg border bg-muted/30 p-2.5">
             <span className="text-xl">{profile.icon}</span>
             <div className="min-w-0">
@@ -384,6 +396,8 @@ export default function CategoriesTab() {
               ডিফল্ট ক্যাটাগরি যোগ করুন
             </Button>
           </div>
+            </>
+          )}
         </CardContent>
       </Card>
 

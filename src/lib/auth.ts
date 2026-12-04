@@ -99,14 +99,33 @@ export const authOptions: NextAuthOptions = {
             return null;
           }
 
-          const user = await db.user.findFirst({
-            where: { email: googleEmail },
+          // Case-insensitive so a stored "Name@Gmail.com" still matches a
+          // Google token for "name@gmail.com". If two accounts share the same
+          // email (legacy data) we refuse to guess — otherwise Google login
+          // could silently enter the wrong (e.g. owner) account.
+          const googleUsers = await db.user.findMany({
+            where: { email: { equals: googleEmail, mode: "insensitive" } },
             include: { memberships: PRIMARY_MEMBERSHIP_QUERY },
+            take: 2,
           });
+          let user = googleUsers[0];
+          if (googleUsers.length > 1) {
+            // Prefer the account whose stored email matches exactly. Legacy
+            // data can contain case variants (Joy@x vs joy@x); the Google
+            // token is always lowercase, so an exact match is unambiguous.
+            const exactMatch = googleUsers.find((candidate) => candidate.email === googleEmail);
+            if (!exactMatch) {
+              console.log("[NextAuth] Google login rejected: ambiguous duplicate email accounts");
+              throw new Error(
+                "এই Google ইমেইল একাধিক অ্যাকাউন্টে ব্যবহৃত হচ্ছে। Settings → ব্যবহারকারী থেকে ডুপ্লিকেট ইমেইল ঠিক করুন। (This Google email is used by more than one account)"
+              );
+            }
+            user = exactMatch;
+          }
 
           if (!user || !user.isActive) {
             console.log("[NextAuth] Google user not found or inactive");
-            throw new Error("এই Google অ্যাকাউন্ট দিয়ে কোনো POS অ্যাকাউন্ট পাওয়া যায়নি। আগে পাসওয়ার্ড দিয়ে লগইন করে Settings → Change Password → Google অ্যাকাউন্ট যুক্ত করুন। (No account linked to this Google email)");
+            throw new Error("এই Google অ্যাকাউন্ট দিয়ে কোনো POS অ্যাকাউন্ট পাওয়া যায়নি। আগে পাসওয়ার্ড দিয়ে লগইন করে Settings → Google অ্যাকাউন্ট থেকে যুক্ত করুন। (No account linked to this Google email)");
           }
 
           const primaryMembership = user.memberships[0];
