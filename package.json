@@ -138,6 +138,10 @@
     "mysql2": "^3.24.4",
     "@vitest/mocker": "^5.0.3"
   },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.7",
+    "tar": "^8.1.2"
+  },
   "allowScripts": {
     "@firebase/util@1.15.3": true,
     "@parcel/watcher@2.6.0": true,
