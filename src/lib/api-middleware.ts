@@ -47,14 +47,11 @@ export async function requireAuth(request: NextRequest): Promise<AuthResult> {
     const secFetchSite = request.headers.get("sec-fetch-site");
     const isProd = process.env.NODE_ENV === "production";
 
+    // Production: same-origin + ALLOWED_ORIGINS only — no hardcoded domains.
+    // Development: localhost / Capacitor schemes for the dev shell.
     const defaultAllowedOrigins = isProd
-      ? [
-          "https://pos.onuron.org",
-          "https://lakhanb.vercel.app",
-        ]
+      ? []
       : [
-          "https://pos.onuron.org",
-          "https://lakhanb.vercel.app",
           "http://localhost:3000",
           "http://localhost",
           "https://localhost",

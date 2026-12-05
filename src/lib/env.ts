@@ -3,7 +3,9 @@ import { z } from "zod";
 const baseSchema = z.object({
   DATABASE_URL: z.string().min(1).optional(),
   NEXTAUTH_SECRET: z.string().min(32).optional(),
-  NEXTAUTH_URL: z.string().optional().default("https://pos.onuron.org"),
+  // No default: production must set this explicitly (checked below);
+  // a wrong default would silently redirect auth to someone else's domain.
+  NEXTAUTH_URL: z.string().optional(),
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   // Optional
   DIRECT_URL: z.string().optional(),

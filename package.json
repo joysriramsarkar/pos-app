@@ -128,19 +128,17 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "@hono/node-server": "^1.19.13",
     "@firebase/webchannel-wrapper": "1.0.6",
+    "@grpc/grpc-js": "^1.14.7",
+    "@hono/node-server": "^1.19.13",
+    "@vitest/mocker": "^5.0.3",
+    "deepmerge-ts": "^8.0.2",
     "dompurify": "^3.4.1",
     "jspdf": "^4.2.1",
-    "postcss": "^8.5.10",
-    "uuid": "^14.0.0",
-    "deepmerge-ts": "^8.0.2",
     "mysql2": "^3.24.4",
-    "@vitest/mocker": "^5.0.3"
-  },
-  "overrides": {
-    "@grpc/grpc-js": "^1.14.7",
-    "tar": "^8.1.2"
+    "postcss": "^8.5.10",
+    "tar": "^8.1.2",
+    "uuid": "^14.0.0"
   },
   "allowScripts": {
     "@firebase/util@1.15.3": true,

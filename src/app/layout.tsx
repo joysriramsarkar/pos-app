@@ -12,7 +12,20 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
  * This keeps `next build` working offline / behind firewalls.
  */
 
+// Absolute site URL for metadata resolution (icons, canonical/OG links).
+// Builds may run without runtime env, so fall back to the official domain;
+// override with NEXT_PUBLIC_SITE_URL when deploying elsewhere.
+function resolveSiteUrl(): URL {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL;
+  try {
+    return new URL(configured || "https://pos.onuron.org");
+  } catch {
+    return new URL("https://pos.onuron.org");
+  }
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveSiteUrl(),
   title: "Onuron POS",
   description: "Smart Multi-Tenant Point of Sale (POS) System. Fast billing, inventory management, and customer credit tracking.",
   keywords: ["POS", "Point of Sale", "Onuron POS", "Billing", "Inventory", "Store Management"],
