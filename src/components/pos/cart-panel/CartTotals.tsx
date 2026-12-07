@@ -44,36 +44,39 @@ export function CartTotals({
 
       <div className="p-1.5 md:p-3">
         <Label className="text-[9px] md:text-[10px] font-semibold text-muted-foreground mb-1 block uppercase tracking-wider">{t('payment_method')}</Label>
-        <div className={cn("grid gap-1", visibleMethods.length === 3 ? "grid-cols-3" : "grid-cols-4")}>
-          {visibleMethods
-            .map(({ method, icon, labelKey, color }) => (
+        <div className={cn("grid gap-1.5", visibleMethods.length === 3 ? "grid-cols-3" : "grid-cols-4")}>
+          {visibleMethods.map(({ method, Icon, labelKey, tile }) => {
+            const active = paymentMethod === method;
+            return (
               <button
                 key={method}
                 type="button"
                 onClick={() => setPaymentMethod(method)}
+                aria-pressed={active}
                 className={cn(
-                  'relative flex flex-col items-center justify-center min-w-0 max-w-full whitespace-nowrap rounded-lg border transition-all duration-200 touch-manipulation h-9 sm:h-9 px-0.5 py-0.5',
-                  paymentMethod === method
-                    ? 'border-emerald-600 bg-emerald-500/10 dark:border-emerald-500 shadow-sm shadow-emerald-500/10'
-                    : 'border-border/50 bg-background hover:bg-muted/80 hover:border-emerald-500/30'
+                  'relative flex flex-col items-center justify-center gap-1 min-w-0 rounded-xl border px-1 py-1 h-12 transition-all duration-200 touch-manipulation',
+                  active
+                    ? 'border-emerald-600 bg-emerald-500/10 shadow-sm shadow-emerald-500/10'
+                    : 'border-border/60 bg-background hover:bg-muted/70 hover:border-emerald-500/30'
                 )}
               >
-                {paymentMethod === method && (
-                  <div className="absolute top-0.5 right-0.5 bg-emerald-600 rounded-full p-0.5 shadow-sm">
-                    <Check className="w-2 h-2 text-white" />
-                  </div>
+                {active && (
+                  <span className="absolute top-0.5 right-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-600 shadow-sm">
+                    <Check className="h-2 w-2 text-white" strokeWidth={3} />
+                  </span>
                 )}
-                <div className={cn('text-muted-foreground group-hover:text-foreground transition-colors shrink-0 flex items-center justify-center h-4 w-4 sm:h-4 sm:w-4', color)}>
-                  {icon}
-                </div>
+                <span className={cn('flex h-6 w-6 items-center justify-center rounded-lg', tile)}>
+                  <Icon aria-hidden="true" className="h-3.5 w-3.5" strokeWidth={2.25} />
+                </span>
                 <span className={cn(
-                  'mt-0.5 text-[8px] sm:text-[9px] md:text-[10px] font-bold tracking-tight truncate w-full text-center',
-                  paymentMethod === method ? 'text-emerald-700 dark:text-emerald-400' : 'text-foreground/80'
+                  'text-[9px] sm:text-[10px] font-semibold leading-none tracking-tight truncate w-full text-center',
+                  active ? 'text-emerald-700 dark:text-emerald-400' : 'text-foreground/75'
                 )}>
                   {t(labelKey as any)}
                 </span>
               </button>
-            ))}
+            );
+          })}
         </div>
 
         <div className="flex justify-between text-[11px] md:text-xs mt-1.5 border-t pt-1">

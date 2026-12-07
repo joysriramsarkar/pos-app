@@ -6,12 +6,6 @@ import {
   Dialog,
   DialogContent,
 } from '@/components/ui/dialog';
-import {
-  Banknote,
-  Smartphone,
-  Clock,
-  Wallet,
-} from 'lucide-react';
 import type { PaymentMethod, Sale, Customer } from '@/types/pos';
 import { useCartStore, useUIStore, useProductsStore, useCustomersStore } from '@/stores/pos-store';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -20,6 +14,7 @@ import { convertBengaliToEnglishNumerals } from '@/lib/utils';
 import { toMoneyNumber } from '@/lib/money';
 import Decimal from 'decimal.js';
 import PrintDialog from '../PrintDialog';
+import { PaymentMethodIcon } from '../cart-panel/paymentMethods';
 import { useNumberFormat } from '@/hooks/use-number-format';
 import {
   type CheckoutDialogProps,
@@ -343,14 +338,13 @@ export function CheckoutDialog({
 
   const paymentMethodIcon = useMemo(() => {
     const finalPaymentMethod = remainingTotal === 0 ? 'Prepaid' : paymentMethod;
-    switch (finalPaymentMethod) {
-      case 'Cash': return <Banknote className="w-4 h-4" />;
-      case 'UPI': return <Smartphone className="w-4 h-4" />;
-      case 'Mixed': return (<div className="flex items-center gap-1"><Banknote className="w-4 h-4" /><Smartphone className="w-4 h-4" /></div>);
-      case 'Due': return <Clock className="w-4 h-4" />;
-      case 'Prepaid': return <Wallet className="w-4 h-4 text-green-600" />;
-      default: return null;
-    }
+    return (
+      <PaymentMethodIcon
+        method={finalPaymentMethod}
+        className="h-5 w-5 rounded"
+        iconClassName="h-3 w-3"
+      />
+    );
   }, [paymentMethod, remainingTotal]);
 
   const displayedTotal = lastSale ? (lastSale.totalAmount ?? total) : total;
