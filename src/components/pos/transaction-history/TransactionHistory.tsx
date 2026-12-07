@@ -289,7 +289,7 @@ export function TransactionHistory() {
       </Card>
 
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between shrink-0 gap-2">
+        <div className="flex items-center justify-between shrink-0 gap-2" data-keyboard-hide>
           <div className="text-[10px] sm:text-xs text-muted-foreground">
             {t('page')} {formatNumber(pagination.page)} {t('of')} {formatNumber(pagination.totalPages)}
           </div>

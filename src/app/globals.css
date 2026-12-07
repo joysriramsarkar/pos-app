@@ -225,6 +225,17 @@ body {
   --mobile-bottom-nav-height: 3.5rem;
 }
 
+/*
+ * The on-screen keyboard overlays the layout (see viewport.interactiveWidget).
+ * Bottom chrome that would otherwise ride up above the keyboard is hidden so
+ * the search results / list keep the full visible area.
+ */
+@media (max-width: 1023px) {
+  html.keyboard-open [data-keyboard-hide] {
+    display: none !important;
+  }
+}
+
 /* Pulse animation for cart FAB */
 @keyframes fab-pulse {
   0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }

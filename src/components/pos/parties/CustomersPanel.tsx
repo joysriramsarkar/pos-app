@@ -38,6 +38,7 @@ import { toMoneyNumber } from '@/lib/money';
 import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/use-number-format';
 import { getInitialsBg } from './parties-utils';
+import { useViewportResizeKey } from '@/hooks/use-viewport-resize-key';
 import { Virtuoso } from 'react-virtuoso';
 
 interface CustomersPanelProps {
@@ -213,6 +214,7 @@ export function CustomersPanel({
   onSortChange,
 }: CustomersPanelProps) {
   const t = useTranslations('Parties');
+  const viewportKey = useViewportResizeKey();
 
   return (
     <div className="flex flex-col h-full w-full min-h-0">
@@ -262,6 +264,7 @@ export function CustomersPanel({
           </div>
         ) : (
           <Virtuoso
+            key={`customers-${viewportKey}`}
             style={{ height: '100%' }}
             data={customers}
             components={{

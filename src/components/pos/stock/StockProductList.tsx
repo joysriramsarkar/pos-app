@@ -26,6 +26,7 @@ import {
 } from 'lucide-react';
 import type { Product } from '@/types/pos';
 import { cn } from '@/lib/utils';
+import { useViewportResizeKey } from '@/hooks/use-viewport-resize-key';
 import {
   getStockStatus,
   getStockBorderClass,
@@ -385,6 +386,9 @@ export function StockProductList({
   const t = useTranslations('Stock');
   const tc = useTranslations('Common');
   const locale = useLocale();
+  // Remount the virtualizer when the keyboard resizes the viewport; otherwise
+  // it can keep a stale height and render an empty body.
+  const viewportKey = useViewportResizeKey();
 
   return (
     <div className="flex-1 min-h-0 relative bg-background rounded-md border overflow-hidden">
@@ -427,6 +431,7 @@ export function StockProductList({
             </div>
             <div className="flex-1 min-h-0">
               <Virtuoso
+                key={`stock-mobile-${viewportKey}`}
                 style={{ height: '100%' }}
                 data={products}
                 components={{
@@ -462,6 +467,7 @@ export function StockProductList({
           {/* Desktop Table View (Virtualized) */}
           <div className="hidden md:block h-full">
             <TableVirtuoso
+              key={`stock-desktop-${viewportKey}`}
               style={{ height: '100%' }}
               data={products}
               components={{

@@ -431,20 +431,22 @@ export function CartPanel({ onCheckout, onVoice, customers = [], onScan }: CartP
         </div>
       </div>
 
-      <CartTotals
-        paymentMethod={paymentMethod}
-        setPaymentMethod={setPaymentMethod}
-        customerName={customerName}
-        subtotal={subtotal}
-        discount={discount}
-        tax={tax}
-        total={total}
-        isCartEmpty={isCartEmpty}
-        onCheckout={handleCheckout}
-        onVoice={onVoice}
-        formatPrice={formatPrice}
-        t={t}
-      />
+      <div className="shrink-0" data-keyboard-hide>
+        <CartTotals
+          paymentMethod={paymentMethod}
+          setPaymentMethod={setPaymentMethod}
+          customerName={customerName}
+          subtotal={subtotal}
+          discount={discount}
+          tax={tax}
+          total={total}
+          isCartEmpty={isCartEmpty}
+          onCheckout={handleCheckout}
+          onVoice={onVoice}
+          formatPrice={formatPrice}
+          t={t}
+        />
+      </div>
 
       <AddCustomerDialog
         open={showAddPartyDialog}

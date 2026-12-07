@@ -35,6 +35,7 @@ import { useTranslations } from 'next-intl';
 import { useNumberFormat } from '@/hooks/use-number-format';
 import { getInitialsBg } from './parties-utils';
 import type { SupplierWithBalances } from './types';
+import { useViewportResizeKey } from '@/hooks/use-viewport-resize-key';
 import { Virtuoso } from 'react-virtuoso';
 
 interface SuppliersPanelProps {
@@ -172,6 +173,7 @@ export function SuppliersPanel({
   onSortChange,
 }: SuppliersPanelProps) {
   const t = useTranslations('Parties');
+  const viewportKey = useViewportResizeKey();
 
   return (
     <div className="flex flex-col h-full w-full min-h-0">
@@ -222,6 +224,7 @@ export function SuppliersPanel({
           </div>
         ) : (
           <Virtuoso
+            key={`suppliers-${viewportKey}`}
             style={{ height: '100%' }}
             data={suppliers}
             components={{

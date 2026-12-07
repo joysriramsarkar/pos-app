@@ -543,7 +543,7 @@ export function StockManagement({
         />
 
         {/* Summary Footer */}
-        <div className="shrink-0 border-t bg-muted/30 px-2 py-1.5 md:p-3 rounded-lg flex items-center justify-between text-xs sm:text-sm flex-wrap gap-y-1">
+        <div className="shrink-0 border-t bg-muted/30 px-2 py-1.5 md:p-3 rounded-lg flex items-center justify-between text-xs sm:text-sm flex-wrap gap-y-1" data-keyboard-hide>
           <span className="text-muted-foreground">
             {t('showing')} {formatNum(filteredProducts.length)}{' '}
             {searchResults !== null ? t('results') : `${t('of')} ${formatNum(storeProducts.length)}`}
@@ -573,7 +573,7 @@ export function StockManagement({
 
       {/* Batch Operations Bar - Floating above the mobile bottom nav */}
       {selectedIds.size > 0 && (
-        <div className="fixed z-50 left-1/2 -translate-x-1/2 w-[calc(100vw-0.75rem)] max-w-md lg:max-w-none lg:w-auto bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] lg:bottom-4 animate-in slide-in-from-bottom-4 duration-300 no-print">
+        <div className="fixed z-50 left-1/2 -translate-x-1/2 w-[calc(100vw-0.75rem)] max-w-md lg:max-w-none lg:w-auto bottom-[calc(4.5rem_+_env(safe-area-inset-bottom))] lg:bottom-4 animate-in slide-in-from-bottom-4 duration-300 no-print" data-keyboard-hide>
           <div className="bg-card border shadow-lg rounded-xl p-2.5 sm:px-4 sm:py-3 backdrop-blur-sm">
             <div className="flex items-center justify-between gap-2">
               <Badge variant="secondary" className="font-semibold shrink-0">

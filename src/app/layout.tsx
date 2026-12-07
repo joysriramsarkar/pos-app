@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { OfflineProvider } from "@/lib/offline/offline-context";
 import { I18nProvider } from "@/components/providers/I18nProvider";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { KeyboardViewport } from "@/components/providers/KeyboardViewport";
 
 /**
  * Fonts are system stacks (see globals.css) — no Google Fonts fetch at build time.
@@ -46,7 +47,10 @@ export const viewport: Viewport = {
   maximumScale: 5,
   userScalable: true,
   viewportFit: "cover",
-  interactiveWidget: "resizes-content",
+  // Keyboard must overlay the layout instead of shrinking it. Resizing the
+  // layout squeezed POS pages into the strip above the keyboard and made
+  // virtualized lists collapse. Bottom chrome is hidden via `keyboard-open`.
+  interactiveWidget: "overlays-content",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#1a1a1a" },
@@ -96,6 +100,7 @@ export default function RootLayout({
         </div>
 
         <SplashScreenRemover />
+        <KeyboardViewport />
 
         <ErrorBoundary>
           <SessionProvider>
