@@ -5,7 +5,17 @@ export async function register() {
     try {
       await import("@/lib/env");
     } catch (e) {
-      console.warn("[instrumentation] Failed to load env:", e);
+      console.error("[instrumentation] Failed to load env:", e);
+      // MP-34: Next.js swallows instrumentation errors and keeps serving, which
+      // turned the production fail-fast in lib/env.ts into a mere log line.
+      // Exit so a misconfigured deployment fails loudly at boot instead of
+      // failing mysteriously on individual requests.
+      if (
+        process.env.NODE_ENV === "production" &&
+        process.env.NEXT_PHASE !== "phase-production-build"
+      ) {
+        process.exit(1);
+      }
     }
 
     // C6: ALLOWED_ORIGINS check
