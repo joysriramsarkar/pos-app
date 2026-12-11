@@ -28,6 +28,14 @@ export const metadata: Metadata = {
     locale: 'bn_BD',
     alternateLocale: ['en_US'],
     siteName: 'Onuron POS',
+    images: [
+      {
+        url: `${SITE_URL}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: "Onuron POS \u2014 smart billing, inventory and credit tracking for Bangladeshi shops",
+      },
+    ],
   },
 };
 
