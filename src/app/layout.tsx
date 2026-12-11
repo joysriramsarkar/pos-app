@@ -25,12 +25,63 @@ function resolveSiteUrl(): URL {
   }
 }
 
+const SITE_URL = resolveSiteUrl().toString().replace(/\/$/, "");
+
 export const metadata: Metadata = {
   metadataBase: resolveSiteUrl(),
-  title: "Onuron POS",
-  description: "Smart Multi-Tenant Point of Sale (POS) System. Fast billing, inventory management, and customer credit tracking.",
-  keywords: ["POS", "Point of Sale", "Onuron POS", "Billing", "Inventory", "Store Management"],
-  authors: [{ name: "Onuron" }],
+  title: {
+    default: "Onuron POS — বাংলাদেশের স্মার্ট POS সফটওয়্যার | Billing & Inventory",
+    template: "%s | Onuron POS",
+  },
+  description:
+    "বাংলাদেশের দোকানের জন্য স্মার্ট POS সফটওয়্যার — দ্রুত বিলিং, ইনভেন্টরি, বাকির হিসাব ও রিপোর্ট। Android অ্যাপ ও ওয়েব পোর্টাল, অফলাইনেও কাজ করে।",
+  keywords: [
+    "POS সফটওয়্যার",
+    "পস সফটওয়্যার বাংলাদেশ",
+    "দোকানের হিসাব সফটওয়্যার",
+    "POS software Bangladesh",
+    "billing software Bangladesh",
+    "inventory software",
+    "point of sale Bangladesh",
+    "Onuron POS",
+    "বাকির হিসাব অ্যাপ",
+  ],
+  authors: [{ name: "Onuron", url: SITE_URL }],
+  creator: "Onuron",
+  publisher: "Onuron",
+  applicationName: "Onuron POS",
+  category: "Business",
+  alternates: {
+    canonical: "/",
+    languages: { "bn-BD": "/", "en-US": "/" },
+  },
+  openGraph: {
+    title: "Onuron POS — বাংলাদেশের স্মার্ট POS সফটওয়্যার",
+    description:
+      "Fast billing, inventory, customer credit tracking and sales reports for shops in Bangladesh. Android app & web portal — works offline.",
+    url: SITE_URL,
+    siteName: "Onuron POS",
+    locale: "bn_BD",
+    alternateLocale: ["en_US"],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Onuron POS — Smart POS Software for Bangladeshi Shops",
+    description:
+      "Fast billing, inventory, credit tracking and reports. Android app & web portal, works offline.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
   icons: {
     icon: [
       { url: "/icon.png", type: "image/png" },
@@ -40,6 +91,45 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
 };
+
+// Structured data: factual product identity only (no fabricated ratings/prices).
+const jsonLdSchemas = [
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": `${SITE_URL}/#organization`,
+    name: "Onuron",
+    url: SITE_URL,
+    contactPoint: {
+      "@type": "ContactPoint",
+      email: "support@onuron.org",
+      contactType: "customer support",
+      availableLanguage: ["bn", "en"],
+    },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": `${SITE_URL}/#website`,
+    name: "Onuron POS",
+    url: SITE_URL,
+    inLanguage: ["bn", "en"],
+    publisher: { "@id": `${SITE_URL}/#organization` },
+  },
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "@id": `${SITE_URL}/#app`,
+    name: "Onuron POS",
+    url: SITE_URL,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Android, Web",
+    description:
+      "Smart point-of-sale system for shops: fast billing, inventory management, customer credit (baki) tracking and sales reports. Works offline and syncs when back online.",
+    inLanguage: ["bn", "en"],
+    publisher: { "@id": `${SITE_URL}/#organization` },
+  },
+];
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -67,6 +157,10 @@ export default function RootLayout({
   return (
     <html lang="bn" suppressHydrationWarning>
       <body className="font-sans antialiased bg-background text-foreground" suppressHydrationWarning>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdSchemas) }}
+        />
         <div
           id="splash-screen"
           style={{

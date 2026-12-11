@@ -133,7 +133,9 @@ export const proxy = withAuth(
         }
       } else {
         // Pages: unauthenticated users go to /login (public pages excluded).
-        const isPublicPage = ["/login", "/register", "/privacy-policy", "/account-deletion", "/terms", "/contact"]
+        // SEO/metadata routes must stay public or crawlers get login HTML
+        // instead of robots.txt / sitemap.xml / social images.
+        const isPublicPage = ["/login", "/register", "/privacy-policy", "/account-deletion", "/terms", "/contact", "/robots.txt", "/sitemap.xml", "/opengraph-image", "/twitter-image"]
           .some((p) => pathname === p || pathname.startsWith(p + "/"));
         if (!isPublicPage) {
           let token: unknown = null;
@@ -194,8 +196,8 @@ export default proxy;
 
 export const config = {
   matcher: [
-    // Public: auth pages, legal/compliance pages, static assets, health check, icons, manifest
-    "/((?!api/auth|api/health|login|register|privacy-policy|account-deletion|terms|contact|api/account-deletion-request|_next/static|_next/image|sw\\.js|manifest\\.json|site\\.webmanifest|favicon.*|.*\\.(?:ico|png|jpg|jpeg|svg|webp|gif|woff2?|ttf|eot)).*)",
+    // Public: auth pages, legal/compliance pages, static assets, health check, icons, manifest, SEO routes (robots/sitemap/social images)
+    "/((?!api/auth|api/health|login|register|privacy-policy|account-deletion|terms|contact|robots\\.txt|sitemap\\.xml|opengraph-image|twitter-image|api/account-deletion-request|_next/static|_next/image|sw\\.js|manifest\\.json|site\\.webmanifest|favicon.*|.*\\.(?:ico|png|jpg|jpeg|svg|webp|gif|woff2?|ttf|eot)).*)",
     "/api/auth/callback/credentials",
     "/api/auth/signin",
     "/api/auth/change-password",

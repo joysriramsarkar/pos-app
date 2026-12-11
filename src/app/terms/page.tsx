@@ -4,11 +4,25 @@ import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicFooter } from '@/components/public/PublicFooter';
 import { FileText, Shield, CheckCircle2 } from 'lucide-react';
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://pos.onuron.org';
+
 export const metadata: Metadata = {
-  title: 'Terms of Service | Onuron POS',
+  title: 'Terms of Service',
   description:
     'Terms of Service for Onuron POS Android application and web platform operated by Onuron. Learn about data ownership, licensing, acceptable use, and service commitments.',
   keywords: ['Onuron POS terms', 'POS terms of service', 'Onuron terms', 'pos.onuron.org terms'],
+  alternates: { canonical: `${SITE_URL}/terms` },
+  openGraph: {
+    title: 'Terms of Service | Onuron POS',
+    description:
+      'Terms governing the Onuron POS app and web platform — data ownership, licensing and acceptable use.',
+    url: `${SITE_URL}/terms`,
+    type: 'website',
+    locale: 'bn_BD',
+    alternateLocale: ['en_US'],
+    siteName: 'Onuron POS',
+  },
 };
 
 export default function TermsPage() {

@@ -4,8 +4,11 @@ import { PublicHeader } from '@/components/public/PublicHeader';
 import { PublicFooter } from '@/components/public/PublicFooter';
 import { Shield, Lock, Eye, Database, Server, Smartphone, Cpu, RefreshCw, Trash2, Mail, ExternalLink } from 'lucide-react';
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'https://pos.onuron.org';
+
 export const metadata: Metadata = {
-  title: 'Privacy Policy | Onuron POS',
+  title: 'Privacy Policy',
   description:
     'Comprehensive Privacy Policy for Onuron POS Android application and web services operated by Onuron. Learn how your business data, camera permissions, and customer records are protected.',
   keywords: [
@@ -15,6 +18,17 @@ export const metadata: Metadata = {
     'Android POS privacy',
     'pos.onuron.org privacy',
   ],
+  alternates: { canonical: `${SITE_URL}/privacy-policy` },
+  openGraph: {
+    title: 'Privacy Policy | Onuron POS',
+    description:
+      'How Onuron POS collects, uses and protects your business data, camera permissions and customer records.',
+    url: `${SITE_URL}/privacy-policy`,
+    type: 'website',
+    locale: 'bn_BD',
+    alternateLocale: ['en_US'],
+    siteName: 'Onuron POS',
+  },
 };
 
 export default function PrivacyPolicyPage() {
